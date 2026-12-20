@@ -22,11 +22,40 @@ function has_role(array $roles): bool
     return current_user() && in_array(current_user()["role"], $roles, true);
 }
 
+function can_access_page(string $page): bool
+{
+    $role = current_user()["role"] ?? "";
+    $pageRoles = [
+        "dashboard" => ["admin", "manager", "sales", "procurement", "storekeeper", "logistics"],
+        "products" => ["admin", "manager", "storekeeper"],
+        "customers" => ["admin", "manager", "sales"],
+        "suppliers" => ["admin", "manager", "procurement"],
+        "orders" => ["admin", "manager", "sales", "logistics"],
+        "purchases" => ["admin", "manager", "procurement", "storekeeper"],
+        "deliveries" => ["admin", "manager", "logistics"],
+        "reports" => ["admin", "manager"],
+        "users" => ["admin"],
+        "audit" => ["admin"],
+    ];
+
+    return in_array($role, $pageRoles[$page] ?? [], true);
+}
+
 function require_role(array $roles): void
 {
     require_login();
 
     if (!has_role($roles)) {
+        http_response_code(403);
+        exit("You do not have permission to access this section.");
+    }
+}
+
+function require_page_access(string $page): void
+{
+    require_login();
+
+    if (!can_access_page($page)) {
         http_response_code(403);
         exit("You do not have permission to access this section.");
     }

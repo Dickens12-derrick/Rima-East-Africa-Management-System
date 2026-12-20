@@ -18,6 +18,7 @@ $allowed = [
 if (!in_array($page, $allowed, true)) {
     $page = "dashboard";
 }
+require_page_access($page);
 verify_csrf();
 
 function page_start($title)
@@ -468,111 +469,177 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 if ($page === "dashboard") {
 
     page_start("Dashboard");
-    $products = (int) $pdo
-        ->query("SELECT COUNT(*) FROM products")
-        ->fetchColumn();
-    $customers = (int) $pdo
-        ->query("SELECT COUNT(*) FROM customers")
-        ->fetchColumn();
-    $orders = (int) $pdo
-        ->query(
-            "SELECT COUNT(*) FROM orders WHERE status NOT IN ('Delivered','Cancelled')",
-        )
-        ->fetchColumn();
-    $low = (int) $pdo
-        ->query("SELECT COUNT(*) FROM products WHERE quantity<=reorder_level")
-        ->fetchColumn();
-    $outOfStock = (int) $pdo
-        ->query("SELECT COUNT(*) FROM products WHERE quantity<=0")
-        ->fetchColumn();
-    $recent = table_rows(
-        $pdo,
-        "SELECT o.*,c.name customer FROM orders o JOIN customers c ON c.id=o.customer_id ORDER BY o.id DESC LIMIT 7",
-    );
-    $lowitems = table_rows(
-        $pdo,
-        "SELECT * FROM products WHERE quantity<=reorder_level ORDER BY (quantity - reorder_level) ASC, quantity ASC LIMIT 4",
-    );
-    // Chart data follows the latest order month so historical sample data remains visible.
-    $latestOrderDate = $pdo->query("SELECT MAX(order_date) FROM orders")->fetchColumn();
-    $revenueEnd = $latestOrderDate
-        ? new DateTimeImmutable((string) $latestOrderDate)
-        : new DateTimeImmutable();
-    $revenueStart = $revenueEnd
-        ->modify("first day of this month")
-        ->modify("-5 months");
-    $revenueEndExclusive = $revenueEnd->modify("first day of next month");
-    $revRows = table_rows(
-        $pdo,
-        "SELECT DATE_FORMAT(order_date, '%Y-%m') ym, SUM(total) total
-        FROM orders
-        WHERE order_date >= ? AND order_date < ?
-        GROUP BY ym
-        ORDER BY ym",
-        [
-            $revenueStart->format("Y-m-d"),
-            $revenueEndExclusive->format("Y-m-d"),
-        ],
-    );
-    $revenueByMonth = [];
-    foreach ($revRows as $row) {
-        $revenueByMonth[$row["ym"]] = (float) $row["total"];
+    $role = current_user()["role"];
+    $canSeeSales = has_role(["admin", "manager", "sales"]);
+    $canSeeInventory = has_role(["admin", "manager", "storekeeper"]);
+    $canSeeProcurement = has_role(["admin", "manager", "procurement"]);
+    $canSeeLogistics = has_role(["admin", "manager", "logistics"]);
+    $kpis = [];
+
+    if ($canSeeInventory) {
+        $products = (int) $pdo->query("SELECT COUNT(*) FROM products")->fetchColumn();
+        $low = (int) $pdo->query("SELECT COUNT(*) FROM products WHERE quantity<=reorder_level")->fetchColumn();
+        $outOfStock = (int) $pdo->query("SELECT COUNT(*) FROM products WHERE quantity<=0")->fetchColumn();
+        $kpis[] = ["Products", $products, "fa-boxes-stacked", "indigo", "index.php?page=products", "In catalog"];
+        $kpis[] = ["Low Stock Items", $low, "fa-triangle-exclamation", "rose", "index.php?page=products", "At or below reorder"];
+        if ($role === "storekeeper") {
+            $kpis[] = ["Out of Stock", $outOfStock, "fa-circle-exclamation", "amber", "index.php?page=products", "Require replenishment"];
+        }
+        $lowitems = table_rows(
+            $pdo,
+            "SELECT * FROM products WHERE quantity<=reorder_level ORDER BY (quantity - reorder_level) ASC, quantity ASC LIMIT 4",
+        );
+        $categoryRows = table_rows(
+            $pdo,
+            "SELECT COALESCE(c.name,'Other') name, SUM(p.quantity) stock
+            FROM products p LEFT JOIN categories c ON c.id=p.category_id
+            GROUP BY COALESCE(c.name,'Other') ORDER BY stock DESC LIMIT 8",
+        );
+        $categoryLabels = array_column($categoryRows, "name");
+        $categoryValues = array_map(fn($r) => (int) $r["stock"], $categoryRows);
+
+        $latestMovement = $pdo->query("SELECT MAX(created_at) FROM stock_movements")->fetchColumn();
+        $movementEnd = $latestMovement
+            ? new DateTimeImmutable((string) $latestMovement)
+            : new DateTimeImmutable();
+        $movementStart = $movementEnd->modify("first day of this month")->modify("-5 months");
+        $movementEndExclusive = $movementEnd->modify("first day of next month");
+        $movementRows = table_rows(
+            $pdo,
+            "SELECT DATE_FORMAT(created_at, '%Y-%m') ym,
+                SUM(CASE WHEN movement_type='IN' AND reference_type='PURCHASE' THEN quantity ELSE 0 END) received,
+                SUM(CASE WHEN movement_type='OUT' AND reference_type='ORDER' THEN quantity ELSE 0 END) dispatched
+            FROM stock_movements WHERE created_at >= ? AND created_at < ?
+            GROUP BY ym ORDER BY ym",
+            [$movementStart->format("Y-m-d"), $movementEndExclusive->format("Y-m-d")],
+        );
+        $movementByMonth = [];
+        foreach ($movementRows as $row) {
+            $movementByMonth[$row["ym"]] = $row;
+        }
+        $movementLabels = $receivedValues = $dispatchedValues = [];
+        for ($monthOffset = 0; $monthOffset < 6; $monthOffset++) {
+            $month = $movementStart->modify("+{$monthOffset} months");
+            $monthData = $movementByMonth[$month->format("Y-m")] ?? [];
+            $movementLabels[] = $month->format("M");
+            $receivedValues[] = (int) ($monthData["received"] ?? 0);
+            $dispatchedValues[] = (int) ($monthData["dispatched"] ?? 0);
+        }
     }
-    $revLabels = [];
-    $revValues = [];
-    for ($monthOffset = 0; $monthOffset < 6; $monthOffset++) {
-        $month = $revenueStart->modify("+{$monthOffset} months");
-        $monthKey = $month->format("Y-m");
-        $revLabels[] = $month->format("M");
-        $revValues[] = $revenueByMonth[$monthKey] ?? 0;
+
+    if ($canSeeSales) {
+        $customers = (int) $pdo->query("SELECT COUNT(*) FROM customers")->fetchColumn();
+        $orders = (int) $pdo->query("SELECT COUNT(*) FROM orders WHERE status NOT IN ('Delivered','Cancelled')")->fetchColumn();
+        $kpis[] = ["Customers", $customers, "fa-hospital-user", "emerald", "index.php?page=customers", "Active accounts"];
+        $kpis[] = ["Open Orders", $orders, "fa-cart-shopping", "amber", "index.php?page=orders", "Need attention"];
+        $recent = table_rows(
+            $pdo,
+            "SELECT o.*,c.name customer FROM orders o JOIN customers c ON c.id=o.customer_id ORDER BY o.id DESC LIMIT 7",
+        );
+        $latestOrderDate = $pdo->query("SELECT MAX(order_date) FROM orders")->fetchColumn();
+        $revenueEnd = $latestOrderDate
+            ? new DateTimeImmutable((string) $latestOrderDate)
+            : new DateTimeImmutable();
+        $revenueStart = $revenueEnd->modify("first day of this month")->modify("-5 months");
+        $revenueEndExclusive = $revenueEnd->modify("first day of next month");
+        $salesRows = table_rows(
+            $pdo,
+            "SELECT DATE_FORMAT(order_date, '%Y-%m') ym, SUM(total) total, COUNT(*) order_count
+            FROM orders WHERE order_date >= ? AND order_date < ?
+            GROUP BY ym ORDER BY ym",
+            [$revenueStart->format("Y-m-d"), $revenueEndExclusive->format("Y-m-d")],
+        );
+        $salesByMonth = [];
+        foreach ($salesRows as $row) {
+            $salesByMonth[$row["ym"]] = $row;
+        }
+        $revenueLabels = $revenueValues = $orderVolumeValues = [];
+        for ($monthOffset = 0; $monthOffset < 6; $monthOffset++) {
+            $month = $revenueStart->modify("+{$monthOffset} months");
+            $monthData = $salesByMonth[$month->format("Y-m")] ?? [];
+            $revenueLabels[] = $month->format("M");
+            $revenueValues[] = (float) ($monthData["total"] ?? 0);
+            $orderVolumeValues[] = (int) ($monthData["order_count"] ?? 0);
+        }
+        $orderStatusRows = table_rows($pdo, "SELECT status, COUNT(*) c FROM orders GROUP BY status ORDER BY c DESC");
+        $orderStatusLabels = array_column($orderStatusRows, "status");
+        $orderStatusValues = array_map(fn($r) => (int) $r["c"], $orderStatusRows);
     }
-    $statusRows = table_rows($pdo, "SELECT status, COUNT(*) c FROM orders GROUP BY status ORDER BY c DESC");
-    $statusLabels = array_column($statusRows, 'status');
-    $statusValues = array_map(fn($r) => (int)$r['c'], $statusRows);
-    $deliveryRows = table_rows($pdo, "SELECT status, COUNT(*) c FROM deliveries GROUP BY status ORDER BY FIELD(status,'Pending','Dispatched','Delivered')");
-    $deliveryLabels = array_column($deliveryRows, 'status');
-    $deliveryValues = array_map(fn($r) => (int)$r['c'], $deliveryRows);
-    $categoryRows = table_rows($pdo, "SELECT COALESCE(c.name,'Other') name, COUNT(*) c FROM products p LEFT JOIN categories c ON c.id=p.category_id GROUP BY name ORDER BY c DESC LIMIT 8");
-    $categoryLabels = array_column($categoryRows, 'name');
-    $categoryValues = array_map(fn($r) => (int)$r['c'], $categoryRows);
-    $poRows = table_rows($pdo, "SELECT status, COUNT(*) c FROM purchase_orders GROUP BY status ORDER BY c DESC");
-    $poLabels = array_column($poRows, 'status');
-    $poValues = array_map(fn($r) => (int)$r['c'], $poRows);
+
+    if ($canSeeProcurement) {
+        $suppliers = (int) $pdo->query("SELECT COUNT(*) FROM suppliers")->fetchColumn();
+        $purchaseOrders = (int) $pdo->query("SELECT COUNT(*) FROM purchase_orders")->fetchColumn();
+        $kpis[] = ["Suppliers", $suppliers, "fa-truck-field", "cyan", "index.php?page=suppliers", "Registered suppliers"];
+        $kpis[] = ["Purchase Orders", $purchaseOrders, "fa-file-invoice", "amber", "index.php?page=purchases", "All purchase orders"];
+        $poRows = table_rows($pdo, "SELECT status, COUNT(*) c FROM purchase_orders GROUP BY status ORDER BY c DESC");
+        $poLabels = array_column($poRows, "status");
+        $poValues = array_map(fn($r) => (int) $r["c"], $poRows);
+    }
+
+    if ($canSeeLogistics) {
+        $openOrders = (int) $pdo->query("SELECT COUNT(*) FROM orders WHERE status NOT IN ('Delivered','Cancelled')")->fetchColumn();
+        $pendingDeliveries = (int) $pdo->query("SELECT COUNT(*) FROM deliveries WHERE status='Pending'")->fetchColumn();
+        $dispatchedDeliveries = (int) $pdo->query("SELECT COUNT(*) FROM deliveries WHERE status='Dispatched'")->fetchColumn();
+        if ($role === "logistics") {
+            $kpis[] = ["Open Orders", $openOrders, "fa-cart-shopping", "amber", "index.php?page=orders", "Ready for fulfilment"];
+        }
+        $kpis[] = ["Pending Deliveries", $pendingDeliveries, "fa-truck-fast", "indigo", "index.php?page=deliveries", "Awaiting dispatch"];
+        if ($role === "logistics") {
+            $kpis[] = ["Dispatched", $dispatchedDeliveries, "fa-route", "emerald", "index.php?page=deliveries", "In transit"];
+        }
+        $deliveryRows = table_rows($pdo, "SELECT status, COUNT(*) c FROM deliveries GROUP BY status ORDER BY FIELD(status,'Pending','Dispatched','Delivered')");
+        $deliveryLabels = array_column($deliveryRows, "status");
+        $deliveryValues = array_map(fn($r) => (int) $r["c"], $deliveryRows);
+    }
+
+    $dashboardTitle = match ($role) {
+        "sales" => "Sales overview",
+        "procurement" => "Procurement overview",
+        "storekeeper" => "Inventory overview",
+        "logistics" => "Logistics overview",
+        default => "Operations overview",
+    };
+    $dashboardSubtitle = match ($role) {
+        "sales" => "Customer accounts, order activity and revenue trends.",
+        "procurement" => "Supplier activity, purchase orders and stock replenishment.",
+        "storekeeper" => "Inventory availability, stock movements and items to replenish.",
+        "logistics" => "Open orders and delivery activity across the fulfilment pipeline.",
+        default => "A live overview of sales, inventory, procurement and fulfilment.",
+    };
     ?>
 <div class="dashboard-heading dashboard-section mb-4">
     <div>
-        <h2 class="page-title">Operations overview</h2>
-        <div class="page-subtitle">A live view of customer orders, revenue and stock availability.</div>
+        <h2 class="page-title"><?= e($dashboardTitle) ?></h2>
+        <div class="page-subtitle"><?= e($dashboardSubtitle) ?></div>
     </div>
     <div class="dashboard-heading-actions">
         <span class="dashboard-date"><i class="fa-regular fa-calendar"></i><?= date("l, d M Y") ?></span>
-        <a class="btn btn-primary" href="index.php?page=orders">
-            <i class="fa-solid fa-plus me-1"></i>New customer order
-        </a>
+        <?php if (has_role(["admin", "manager", "sales"])): ?>
+            <a class="btn btn-primary" href="index.php?page=orders"><i class="fa-solid fa-plus me-1"></i>New customer order</a>
+        <?php elseif (has_role(["procurement"])): ?>
+            <a class="btn btn-primary" href="index.php?page=purchases"><i class="fa-solid fa-plus me-1"></i>New purchase order</a>
+        <?php elseif (has_role(["storekeeper"])): ?>
+            <a class="btn btn-primary" href="index.php?page=products"><i class="fa-solid fa-boxes-stacked me-1"></i>Manage stock</a>
+        <?php elseif (has_role(["logistics"])): ?>
+            <a class="btn btn-primary" href="index.php?page=deliveries"><i class="fa-solid fa-truck-fast me-1"></i>Track deliveries</a>
+        <?php endif; ?>
     </div>
 </div>
 
 <div class="row g-3 mb-4 dashboard-kpis">
-    <?php
-    $kpis = [
-        ["label" => "Products", "value" => $products, "icon" => "fa-boxes-stacked", "tone" => "indigo", "link" => "index.php?page=products", "meta" => "In catalog"],
-        ["label" => "Customers", "value" => $customers, "icon" => "fa-hospital-user", "tone" => "emerald", "link" => "index.php?page=customers", "meta" => "Active accounts"],
-        ["label" => "Open Orders", "value" => $orders, "icon" => "fa-cart-shopping", "tone" => "amber", "link" => "index.php?page=orders", "meta" => "Need attention"],
-        ["label" => "Low Stock Items", "value" => $low, "icon" => "fa-triangle-exclamation", "tone" => "rose", "link" => "index.php?page=products", "meta" => "At or below reorder"],
-    ];
-    foreach ($kpis as $k): ?>
+    <?php foreach ($kpis as $k): ?>
     <div class="col-6 col-xl-3">
-        <a class="stat-card-link" href="<?= e($k['link']) ?>">
+        <a class="stat-card-link" href="<?= e($k[4]) ?>">
             <div class="stat-card">
                 <div class="stat-card-top">
                     <div>
-                        <div class="stat-label"><?= e($k['label']) ?></div>
-                        <div class="stat-value"><?= number_format($k['value']) ?></div>
+                        <div class="stat-label"><?= e($k[0]) ?></div>
+                        <div class="stat-value"><?= number_format($k[1]) ?></div>
                     </div>
-                    <div class="stat-icon <?= e($k['tone']) ?>"><i class="fa-solid <?= e($k['icon']) ?>"></i></div>
+                    <div class="stat-icon <?= e($k[3]) ?>"><i class="fa-solid <?= e($k[2]) ?>"></i></div>
                 </div>
                 <div class="stat-meta">
-                    <span class="stat-meta-text"><?= e($k['meta']) ?></span>
+                    <span class="stat-meta-text"><?= e($k[5]) ?></span>
                     <span class="stat-meta-link">View all <i class="fa-solid fa-arrow-right"></i></span>
                 </div>
             </div>
@@ -582,17 +649,18 @@ if ($page === "dashboard") {
 </div>
 
 <div class="row g-3 mb-4 dashboard-analytics">
+    <?php if ($canSeeSales): ?>
     <div class="col-lg-8">
         <div class="panel h-100">
             <div class="panel-header">
                 <div>
-                    <h5 class="panel-title">Monthly order revenue</h5>
+                    <h5 class="panel-title">Monthly revenue</h5>
                     <div class="panel-subtitle">Order value (UGX), six months through latest activity</div>
                 </div>
                 <span class="status-pill status-approved"><span class="status-dot"></span>Live data</span>
             </div>
-            <div class="chart-wrap bar">
-                <canvas id="revenueChart" data-labels='<?= e(json_encode($revLabels)) ?>' data-values='<?= e(json_encode($revValues)) ?>'></canvas>
+            <div class="chart-wrap line">
+                <canvas id="revenueChart" data-labels='<?= e(json_encode($revenueLabels)) ?>' data-values='<?= e(json_encode($revenueValues)) ?>'></canvas>
             </div>
         </div>
     </div>
@@ -600,51 +668,64 @@ if ($page === "dashboard") {
         <div class="panel h-100">
             <div class="panel-header">
                 <div>
-                    <h5 class="panel-title">Low stock watch</h5>
-                    <div class="panel-subtitle"><?= number_format($low) ?> low-stock items · <?= number_format($outOfStock) ?> out of stock</div>
+                    <h5 class="panel-title">Order volume</h5>
+                    <div class="panel-subtitle">Orders placed each month</div>
                 </div>
-                <a class="btn btn-sm btn-light" href="index.php?page=products">View stock</a>
+                <a class="btn btn-sm btn-light" href="index.php?page=orders">View orders</a>
             </div>
-            <div class="low-stock-list">
-                <?php foreach ($lowitems as $p):
-                    $qty = (int)$p['quantity'];
-                    $reorder = max(1, (int)$p['reorder_level']);
-                    $pct = min(100, max(0, ($qty / $reorder) * 100));
-                    $critical = $qty <= 1;
-                    $level = $critical ? 'critical' : 'warning';
-                ?>
-                <div class="low-stock-item">
-                    <div class="low-stock-main">
-                        <div class="low-stock-name"><?= e($p["name"]) ?></div>
-                        <div class="low-stock-meta"><?= e($p["sku"]) ?> · Reorder at <?= e($reorder) ?></div>
-                        <div class="low-stock-bar"><div class="low-stock-bar-fill <?= $level ?>" style="width: <?= e($pct) ?>%"></div></div>
-                    </div>
-                    <div class="low-stock-side">
-                        <div class="stock-count">
-                            <span class="stock-count-num <?= $level ?>"><?= e($qty) ?></span>
-                            <span class="stock-count-label">left</span>
-                        </div>
-                        <span class="urgency-badge <?= $critical ? 'urgency-critical' : 'urgency-warning' ?>"><?= $critical ? 'Critical' : 'Low' ?></span>
-                    </div>
-                </div>
-                <?php endforeach; if (!$lowitems): ?>
-                <div class="empty-state"><i class="fa-solid fa-circle-check" style="color:#10b981"></i>No products below reorder level.</div>
-                <?php endif; ?>
+            <div class="chart-wrap line">
+                <canvas id="orderVolumeChart" data-labels='<?= e(json_encode($revenueLabels)) ?>' data-values='<?= e(json_encode($orderVolumeValues)) ?>'></canvas>
             </div>
         </div>
     </div>
+    <?php endif; ?>
+    <?php if ($canSeeInventory): ?>
+    <div class="col-lg-7">
+        <div class="panel h-100">
+            <div class="panel-header"><div><h5 class="panel-title">Inventory stock movements</h5><div class="panel-subtitle">Units received vs. dispatched by month</div></div></div>
+            <div class="chart-wrap line"><canvas id="stockMovementChart" data-labels='<?= e(json_encode($movementLabels)) ?>' data-received='<?= e(json_encode($receivedValues)) ?>' data-dispatched='<?= e(json_encode($dispatchedValues)) ?>'></canvas></div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="panel h-100">
+            <div class="panel-header"><div><h5 class="panel-title">Stock by category</h5><div class="panel-subtitle">Available units in the catalog</div></div></div>
+            <?php if ($categoryRows): ?>
+            <div class="chart-wrap bar"><canvas id="categoryChart" data-labels='<?= e(json_encode($categoryLabels)) ?>' data-values='<?= e(json_encode($categoryValues)) ?>'></canvas></div>
+            <?php else: ?><div class="chart-empty"><i class="fa-solid fa-chart-column"></i><span>No products recorded yet.</span></div><?php endif; ?>
+        </div>
+    </div>
+    <div class="col-12">
+        <div class="panel">
+            <div class="panel-header"><div><h5 class="panel-title">Low stock watch</h5><div class="panel-subtitle"><?= number_format($low) ?> low-stock items · <?= number_format($outOfStock) ?> out of stock</div></div><a class="btn btn-sm btn-light" href="index.php?page=products">View stock</a></div>
+            <div class="low-stock-list">
+                <?php foreach ($lowitems as $p):
+                    $qty = (int) $p["quantity"];
+                    $reorder = max(1, (int) $p["reorder_level"]);
+                    $pct = min(100, max(0, ($qty / $reorder) * 100));
+                    $critical = $qty <= 1;
+                    $level = $critical ? "critical" : "warning";
+                ?>
+                <div class="low-stock-item"><div class="low-stock-main"><div class="low-stock-name"><?= e($p["name"]) ?></div><div class="low-stock-meta"><?= e($p["sku"]) ?> · Reorder at <?= e($reorder) ?></div><div class="low-stock-bar"><div class="low-stock-bar-fill <?= $level ?>" style="width: <?= e($pct) ?>%"></div></div></div><div class="low-stock-side"><div class="stock-count"><span class="stock-count-num <?= $level ?>"><?= e($qty) ?></span><span class="stock-count-label">left</span></div><span class="urgency-badge <?= $critical ? "urgency-critical" : "urgency-warning" ?>"><?= $critical ? "Critical" : "Low" ?></span></div></div>
+                <?php endforeach; if (!$lowitems): ?><div class="empty-state"><i class="fa-solid fa-circle-check"></i>No products below reorder level.</div><?php endif; ?>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
 </div>
 
 <div class="row g-3 mb-4 dashboard-breakdowns">
-    <div class="col-12 col-sm-6 col-xl-3">
+    <?php if ($canSeeSales): ?>
+    <div class="col-12 col-sm-6 col-xl-4">
         <div class="panel h-100">
             <div class="panel-header"><div><h5 class="panel-title">Order status</h5><div class="panel-subtitle">Current order mix</div></div></div>
-            <?php if ($statusRows): ?>
-            <div class="chart-wrap donut"><canvas id="orderStatusChart" data-labels='<?= e(json_encode($statusLabels)) ?>' data-values='<?= e(json_encode($statusValues)) ?>'></canvas></div>
+            <?php if ($orderStatusRows): ?>
+            <div class="chart-wrap donut"><canvas id="orderStatusChart" data-labels='<?= e(json_encode($orderStatusLabels)) ?>' data-values='<?= e(json_encode($orderStatusValues)) ?>'></canvas></div>
             <?php else: ?><div class="chart-empty"><i class="fa-solid fa-chart-pie"></i><span>No orders to display.</span></div><?php endif; ?>
         </div>
     </div>
-    <div class="col-12 col-sm-6 col-xl-3">
+    <?php endif; ?>
+    <?php if ($canSeeLogistics): ?>
+    <div class="col-12 col-sm-6 col-xl-4">
         <div class="panel h-100">
             <div class="panel-header"><div><h5 class="panel-title">Delivery status</h5><div class="panel-subtitle">Pending, dispatched and delivered records</div></div></div>
             <?php if ($deliveryRows): ?>
@@ -652,14 +733,8 @@ if ($page === "dashboard") {
             <?php else: ?><div class="chart-empty"><i class="fa-solid fa-chart-pie"></i><span>No delivery records yet.</span></div><?php endif; ?>
         </div>
     </div>
-    <div class="col-12 col-sm-6 col-xl-3">
-        <div class="panel h-100">
-            <div class="panel-header"><div><h5 class="panel-title">Products by category</h5><div class="panel-subtitle">Catalog composition</div></div></div>
-            <?php if ($categoryRows): ?>
-            <div class="chart-wrap donut"><canvas id="categoryChart" data-labels='<?= e(json_encode($categoryLabels)) ?>' data-values='<?= e(json_encode($categoryValues)) ?>'></canvas></div>
-            <?php else: ?><div class="chart-empty"><i class="fa-solid fa-chart-pie"></i><span>No products recorded yet.</span></div><?php endif; ?>
-        </div>
-    </div>
+    <?php endif; ?>
+    <?php if ($canSeeProcurement): ?>
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="panel h-100">
             <div class="panel-header"><div><h5 class="panel-title">Purchase order status</h5><div class="panel-subtitle">Procurement pipeline at a glance</div></div></div>
@@ -668,14 +743,17 @@ if ($page === "dashboard") {
             <?php else: ?><div class="chart-empty"><i class="fa-solid fa-chart-pie"></i><span>No purchase orders yet.</span></div><?php endif; ?>
         </div>
     </div>
+    <?php endif; ?>
 </div>
 
+<?php if ($canSeeSales): ?>
 <div class="panel mb-4 dashboard-orders">
     <div class="panel-header">
         <div>
             <h5 class="panel-title">Recent customer orders</h5>
             <div class="panel-subtitle">Latest orders across healthcare customers</div>
         </div>
+        <?php endif; ?>
         <a class="btn btn-sm btn-outline-primary" href="index.php?page=orders">View all orders</a>
     </div>
     <div class="table-responsive">

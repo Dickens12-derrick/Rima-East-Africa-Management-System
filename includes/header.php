@@ -9,26 +9,18 @@ $shellOpenOrders = 0;
 $shellPendingDeliveries = 0;
 try {
     if (isset($pdo) && $pdo instanceof PDO) {
-        $shellLowStock = (int) $pdo->query("SELECT COUNT(*) FROM products WHERE quantity<=reorder_level")->fetchColumn();
-        $shellOpenOrders = (int) $pdo->query("SELECT COUNT(*) FROM orders WHERE status NOT IN ('Delivered','Cancelled')")->fetchColumn();
-        $shellPendingDeliveries = (int) $pdo->query("SELECT COUNT(*) FROM deliveries WHERE status IN ('Pending','Dispatched')")->fetchColumn();
+        if (can_access_page("products")) {
+            $shellLowStock = (int) $pdo->query("SELECT COUNT(*) FROM products WHERE quantity<=reorder_level")->fetchColumn();
+        }
+        if (can_access_page("orders")) {
+            $shellOpenOrders = (int) $pdo->query("SELECT COUNT(*) FROM orders WHERE status NOT IN ('Delivered','Cancelled')")->fetchColumn();
+        }
+        if (can_access_page("deliveries")) {
+            $shellPendingDeliveries = (int) $pdo->query("SELECT COUNT(*) FROM deliveries WHERE status IN ('Pending','Dispatched')")->fetchColumn();
+        }
     }
 } catch (Throwable $e) {
     // Keep the shell renderable if a counter query fails.
-}
-$navItems = [
-    ["dashboard", "Dashboard", "fa-gauge-high", "Workspace"],
-    ["products", "Products & Stock", "fa-boxes-stacked", "Operations"],
-    ["customers", "Customers", "fa-hospital-user", "Operations"],
-    ["suppliers", "Suppliers", "fa-truck-field", "Operations"],
-    ["orders", "Customer Orders", "fa-cart-shopping", "Operations"],
-    ["purchases", "Purchase Orders", "fa-file-invoice", "Operations"],
-    ["deliveries", "Deliveries", "fa-truck-fast", "Operations"],
-    ["reports", "Reports", "fa-chart-column", "Administration"],
-];
-if (has_role(["admin"])) {
-    $navItems[] = ["users", "User Accounts", "fa-users-gear", "Administration"];
-    $navItems[] = ["audit", "Audit Trail", "fa-clipboard-list", "Administration"];
 }
 function nav_active(string $page, string $current): string {
     return $page === $current ? " active" : "";
@@ -40,6 +32,16 @@ function nav_active(string $page, string $current): string {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($pageTitle ?? APP_NAME) ?> | <?= APP_NAME ?></title>
+    <script>
+        (() => {
+            try {
+                const theme = localStorage.getItem("rima_theme");
+                document.documentElement.dataset.theme = theme === "dark" ? "dark" : "light";
+            } catch (_) {
+                document.documentElement.dataset.theme = "light";
+            }
+        })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -64,53 +66,42 @@ function nav_active(string $page, string $current): string {
             </div>
 
             <nav class="sidebar-nav">
-                <div class="nav-section-label">Workspace</div>
-                <a class="sidebar-link<?= nav_active('dashboard', $currentPage) ?>" href="index.php">
-                    <span class="nav-icon"><i class="fa-solid fa-gauge-high"></i></span>
-                    <span class="nav-label">Dashboard</span>
-                </a>
-
-                <div class="nav-section-label">Operations</div>
-                <a class="sidebar-link<?= nav_active('products', $currentPage) ?>" href="index.php?page=products">
-                    <span class="nav-icon"><i class="fa-solid fa-boxes-stacked"></i></span>
-                    <span class="nav-label">Products &amp; Stock</span><?php if ($shellLowStock > 0): ?><span class="nav-badge rose"><?= $shellLowStock ?></span><?php endif; ?>
-                </a>
-                <a class="sidebar-link<?= nav_active('customers', $currentPage) ?>" href="index.php?page=customers">
-                    <span class="nav-icon"><i class="fa-solid fa-hospital-user"></i></span>
-                    <span class="nav-label">Customers</span>
-                </a>
-                <a class="sidebar-link<?= nav_active('suppliers', $currentPage) ?>" href="index.php?page=suppliers">
-                    <span class="nav-icon"><i class="fa-solid fa-truck-field"></i></span>
-                    <span class="nav-label">Suppliers</span>
-                </a>
-                <a class="sidebar-link<?= nav_active('orders', $currentPage) ?>" href="index.php?page=orders">
-                    <span class="nav-icon"><i class="fa-solid fa-cart-shopping"></i></span>
-                    <span class="nav-label">Customer Orders</span><?php if ($shellOpenOrders > 0): ?><span class="nav-badge amber"><?= $shellOpenOrders ?></span><?php endif; ?>
-                </a>
-                <a class="sidebar-link<?= nav_active('purchases', $currentPage) ?>" href="index.php?page=purchases">
-                    <span class="nav-icon"><i class="fa-solid fa-file-invoice"></i></span>
-                    <span class="nav-label">Purchase Orders</span>
-                </a>
-                <a class="sidebar-link<?= nav_active('deliveries', $currentPage) ?>" href="index.php?page=deliveries">
-                    <span class="nav-icon"><i class="fa-solid fa-truck-fast"></i></span>
-                    <span class="nav-label">Deliveries</span><?php if ($shellPendingDeliveries > 0): ?><span class="nav-badge indigo"><?= $shellPendingDeliveries ?></span><?php endif; ?>
-                </a>
-
-                <div class="nav-section-label">Administration</div>
-                <a class="sidebar-link<?= nav_active('reports', $currentPage) ?>" href="index.php?page=reports">
-                    <span class="nav-icon"><i class="fa-solid fa-chart-column"></i></span>
-                    <span class="nav-label">Reports</span>
-                </a>
-                <?php if (has_role(["admin"])): ?>
-                    <a class="sidebar-link<?= nav_active('users', $currentPage) ?>" href="index.php?page=users">
-                        <span class="nav-icon"><i class="fa-solid fa-users-gear"></i></span>
-                        <span class="nav-label">User Accounts</span>
-                    </a>
-                    <a class="sidebar-link<?= nav_active('audit', $currentPage) ?>" href="index.php?page=audit">
-                        <span class="nav-icon"><i class="fa-solid fa-clipboard-list"></i></span>
-                        <span class="nav-label">Audit Trail</span>
-                    </a>
-                <?php endif; ?>
+                <?php
+                $sidebarSections = [
+                    "Workspace" => [
+                        ["dashboard", "Dashboard", "fa-gauge-high"],
+                    ],
+                    "Operations" => [
+                        ["products", "Products & Stock", "fa-boxes-stacked"],
+                        ["customers", "Customers", "fa-hospital-user"],
+                        ["suppliers", "Suppliers", "fa-truck-field"],
+                        ["orders", "Customer Orders", "fa-cart-shopping"],
+                        ["purchases", "Purchase Orders", "fa-file-invoice"],
+                        ["deliveries", "Deliveries", "fa-truck-fast"],
+                    ],
+                    "Administration" => [
+                        ["reports", "Reports", "fa-chart-column"],
+                        ["users", "User Accounts", "fa-users-gear"],
+                        ["audit", "Audit Trail", "fa-clipboard-list"],
+                    ],
+                ];
+                foreach ($sidebarSections as $section => $items):
+                    $visibleItems = array_filter($items, fn($item) => can_access_page($item[0]));
+                    if (!$visibleItems) {
+                        continue;
+                    }
+                ?>
+                    <div class="nav-section-label"><?= e($section) ?></div>
+                    <?php foreach ($visibleItems as [$page, $label, $icon]): ?>
+                        <a class="sidebar-link<?= nav_active($page, $currentPage) ?>" href="index.php<?= $page === "dashboard" ? "" : "?page=" . e($page) ?>">
+                            <span class="nav-icon"><i class="fa-solid <?= e($icon) ?>"></i></span>
+                            <span class="nav-label"><?= e($label) ?></span>
+                            <?php if ($page === "products" && $shellLowStock > 0): ?><span class="nav-badge rose"><?= $shellLowStock ?></span>
+                            <?php elseif ($page === "orders" && $shellOpenOrders > 0): ?><span class="nav-badge amber"><?= $shellOpenOrders ?></span>
+                            <?php elseif ($page === "deliveries" && $shellPendingDeliveries > 0): ?><span class="nav-badge indigo"><?= $shellPendingDeliveries ?></span><?php endif; ?>
+                        </a>
+                    <?php endforeach; ?>
+                <?php endforeach; ?>
             </nav>
 
             <div class="sidebar-footer">
@@ -141,6 +132,10 @@ function nav_active(string $page, string $current): string {
                     </div>
                 </div>
                 <div class="topbar-right">
+                    <button class="icon-btn theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">
+                        <i class="fa-solid fa-moon" aria-hidden="true"></i>
+                    </button>
+                    <?php if (can_access_page("products") || can_access_page("orders") || can_access_page("deliveries")): ?>
                     <div class="shell-alerts dropdown">
                         <button class="icon-btn dropdown-toggle no-caret" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Operations alerts">
                             <i class="fa-regular fa-bell"></i>
@@ -148,11 +143,12 @@ function nav_active(string $page, string $current): string {
                         </button>
                         <div class="dropdown-menu dropdown-menu-end shell-alert-menu">
                             <div class="shell-alert-head">Operations alerts</div>
-                            <a class="shell-alert-item" href="index.php?page=products"><span class="shell-alert-icon rose"><i class="fa-solid fa-triangle-exclamation"></i></span><span><strong><?= $shellLowStock ?></strong> low-stock items</span></a>
-                            <a class="shell-alert-item" href="index.php?page=orders"><span class="shell-alert-icon amber"><i class="fa-solid fa-cart-shopping"></i></span><span><strong><?= $shellOpenOrders ?></strong> open orders</span></a>
-                            <a class="shell-alert-item" href="index.php?page=deliveries"><span class="shell-alert-icon indigo"><i class="fa-solid fa-truck-fast"></i></span><span><strong><?= $shellPendingDeliveries ?></strong> pending deliveries</span></a>
+                            <?php if (can_access_page("products")): ?><a class="shell-alert-item" href="index.php?page=products"><span class="shell-alert-icon rose"><i class="fa-solid fa-triangle-exclamation"></i></span><span><strong><?= $shellLowStock ?></strong> low-stock items</span></a><?php endif; ?>
+                            <?php if (can_access_page("orders")): ?><a class="shell-alert-item" href="index.php?page=orders"><span class="shell-alert-icon amber"><i class="fa-solid fa-cart-shopping"></i></span><span><strong><?= $shellOpenOrders ?></strong> open orders</span></a><?php endif; ?>
+                            <?php if (can_access_page("deliveries")): ?><a class="shell-alert-item" href="index.php?page=deliveries"><span class="shell-alert-icon indigo"><i class="fa-solid fa-truck-fast"></i></span><span><strong><?= $shellPendingDeliveries ?></strong> pending deliveries</span></a><?php endif; ?>
                         </div>
                     </div>
+                    <?php endif; ?>
                     <div class="topbar-date d-none d-md-flex">
                         <i class="fa-regular fa-calendar"></i>
                         <span><?= date('d M Y') ?></span>
@@ -161,7 +157,7 @@ function nav_active(string $page, string $current): string {
                         <div class="user-avatar"><?= e(strtoupper(substr((string)($user['full_name'] ?? 'U'), 0, 1))) ?></div>
                         <div class="user-meta">
                             <div class="user-name"><?= e($user["full_name"] ?? "") ?></div>
-                            <div class="user-role"><?= e(ucfirst($user["role"] ?? "")) ?></div>
+                            <span class="user-role"><?= e(ucfirst($user["role"] ?? "")) ?></span>
                         </div>
                     </div>
                     <a class="btn btn-sm btn-outline-light topbar-logout" href="logout.php" title="Logout">

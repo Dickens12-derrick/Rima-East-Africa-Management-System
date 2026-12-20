@@ -36,6 +36,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Login | RIMA</title>
+        <script>
+            (() => {
+                try {
+                    const theme = localStorage.getItem("rima_theme");
+                    document.documentElement.dataset.theme = theme === "dark" ? "dark" : "light";
+                } catch (_) {
+                    document.documentElement.dataset.theme = "light";
+                }
+            })();
+        </script>
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
         <link
             href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
             rel="stylesheet"
@@ -47,43 +60,94 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         <link href="assets/css/style.css" rel="stylesheet">
     </head>
     <body class="login-page">
-        <main class="login-card">
-            <div class="login-mark mb-3">
-                <i class="fa-solid fa-hospital"></i>
-            </div>
-            <h3 class="fw-bold">RIMA Management</h3>
-            <p class="muted">Integrated Order &amp; Inventory System</p>
+        <div class="login-topbar">
+            <button class="icon-btn theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">
+                <i class="fa-solid fa-moon" aria-hidden="true"></i>
+            </button>
+        </div>
+        <main class="login-shell">
+            <section class="login-brand-panel" aria-label="RIMA Management System">
+                <a class="login-brand" href="login.php">
+                    <span class="login-mark"><i class="fa-solid fa-hospital"></i></span>
+                    <span>
+                        <span class="login-brand-name">RIMA</span>
+                        <span class="login-brand-sub">East Africa Management</span>
+                    </span>
+                </a>
+                <div class="login-intro">
+                    <span class="login-eyebrow"><i class="fa-solid fa-shield-halved"></i> Secure staff workspace</span>
+                    <h1>One workspace for your daily operations.</h1>
+                    <p>Manage orders, inventory and fulfilment with the information your role needs.</p>
+                </div>
+                <div class="login-brand-foot">
+                    <span class="login-brand-dot"></span>
+                    Integrated Order &amp; Inventory Management
+                </div>
+            </section>
 
-            <?php if ($error): ?>
-                <div class="alert alert-danger"><?= e($error) ?></div>
-            <?php endif; ?>
+            <section class="login-form-panel">
+                <div class="login-form-heading">
+                    <span class="login-form-kicker">Welcome back</span>
+                    <h2>Sign in to RIMA</h2>
+                    <p>Use your work account to continue to the management system.</p>
+                </div>
 
-            <form method="post">
-                <label class="form-label" for="email">Email address</label>
-                <input
-                    class="form-control mb-3"
-                    id="email"
-                    type="email"
-                    name="email"
-                    required
-                    autofocus
-                >
+                <?php if ($error): ?>
+                    <div class="alert alert-danger" role="alert">
+                        <i class="fa-solid fa-circle-exclamation me-2"></i><?= e($error) ?>
+                    </div>
+                <?php endif; ?>
 
-                <label class="form-label" for="password">Password</label>
-                <input
-                    class="form-control mb-4"
-                    id="password"
-                    type="password"
-                    name="password"
-                    required
-                >
+                <form method="post" class="login-form">
+                    <div class="mb-3">
+                        <label class="form-label" for="email">Email address</label>
+                        <div class="login-input-wrap">
+                            <span class="login-input-icon"><i class="fa-regular fa-envelope"></i></span>
+                            <input
+                                class="form-control"
+                                id="email"
+                                type="email"
+                                name="email"
+                                autocomplete="username"
+                                placeholder="name@company.com"
+                                required
+                                autofocus
+                            >
+                        </div>
+                    </div>
 
-                <button class="btn btn-primary w-100 py-2" type="submit">
-                    Sign in
-                    <i class="fa-solid fa-arrow-right ms-1"></i>
-                </button>
-            </form>
+                    <div class="mb-4">
+                        <label class="form-label" for="password">Password</label>
+                        <div class="login-input-wrap">
+                            <span class="login-input-icon"><i class="fa-solid fa-lock"></i></span>
+                            <input
+                                class="form-control"
+                                id="password"
+                                type="password"
+                                name="password"
+                                autocomplete="current-password"
+                                placeholder="Enter your password"
+                                required
+                            >
+                        </div>
+                    </div>
 
+                    <button class="btn btn-primary w-100 login-submit" type="submit">
+                        Sign in
+                        <i class="fa-solid fa-arrow-right ms-1"></i>
+                    </button>
+                </form>
+
+                <div class="login-security-note">
+                    <i class="fa-solid fa-lock"></i>
+                    <span>Authorized RIMA staff only</span>
+                </div>
+            </section>
         </main>
+        <footer class="login-footer">
+            <span>© <?= date("Y") ?> RIMA East Africa Limited</span>
+            <span>Kampala, Uganda</span>
+        </footer>
+        <script src="assets/js/app.js"></script>
     </body>
 </html>

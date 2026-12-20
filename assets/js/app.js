@@ -64,11 +64,20 @@ document.addEventListener("DOMContentLoaded", () => {
     const icon = desktopBtn?.querySelector("i");
     if (icon) icon.className = collapsed ? "fa-solid fa-angles-right" : "fa-solid fa-table-columns";
   };
-  const saved = localStorage.getItem("rima_sidebar_collapsed") === "1";
+  let saved = false;
+  try {
+    saved = localStorage.getItem("rima_sidebar_collapsed") === "1";
+  } catch (_) {
+    // Keep the sidebar expanded when storage is unavailable.
+  }
   if (window.innerWidth >= 992) applyCollapsed(saved);
   desktopBtn?.addEventListener("click", () => {
     const next = !document.body.classList.contains("sidebar-collapsed");
-    localStorage.setItem("rima_sidebar_collapsed", next ? "1" : "0");
+    try {
+      localStorage.setItem("rima_sidebar_collapsed", next ? "1" : "0");
+    } catch (_) {
+      // The control still works for the current page when storage is unavailable.
+    }
     applyCollapsed(next);
   });
 
@@ -80,78 +89,151 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Dashboard charts (Chart.js)
-  const chartDefaults = () => {
-    if (typeof Chart === "undefined") return;
-    Chart.defaults.font.family = "Inter, system-ui, -apple-system, sans-serif";
-    Chart.defaults.color = "#64748b";
-    Chart.defaults.scale.grid.color = "rgba(148,163,184,0.12)";
+  const themeToggle = document.getElementById("themeToggle");
+  const charts = [];
+  const themeColors = () => {
+    const dark = document.documentElement.dataset.theme === "dark";
+    return {
+      text: dark ? "#cbd5e1" : "#64748b",
+      grid: dark ? "rgba(148,163,184,0.18)" : "rgba(100,116,139,0.16)",
+      tooltip: dark ? "#f1f5f9" : "#1e293b",
+      tooltipText: dark ? "#0f172a" : "#f8fafc"
+    };
   };
-  chartDefaults();
+  const syncChartTheme = () => {
+    if (typeof Chart === "undefined") return;
+    const colors = themeColors();
+    Chart.defaults.color = colors.text;
+    Chart.defaults.borderColor = colors.grid;
+    Chart.defaults.scale.grid.color = colors.grid;
+    Chart.defaults.plugins.legend.labels.color = colors.text;
+    charts.forEach((chart) => {
+      chart.options.color = colors.text;
+      if (chart.config.type === "doughnut") {
+        chart.data.datasets.forEach((dataset) => {
+          dataset.borderColor = document.documentElement.dataset.theme === "dark" ? "#1e293b" : "#f8fafc";
+        });
+      }
+      if (chart.options.scales) {
+        Object.values(chart.options.scales).forEach((scale) => {
+          scale.ticks = { ...scale.ticks, color: colors.text };
+          scale.grid = { ...scale.grid, color: colors.grid };
+        });
+      }
+      chart.options.plugins.legend.labels.color = colors.text;
+      chart.options.plugins.tooltip.backgroundColor = colors.tooltip;
+      chart.options.plugins.tooltip.titleColor = colors.tooltipText;
+      chart.options.plugins.tooltip.bodyColor = colors.tooltipText;
+      chart.update("none");
+    });
+  };
+  const applyTheme = (theme, save = true) => {
+    const selected = theme === "dark" ? "dark" : "light";
+    document.documentElement.dataset.theme = selected;
+    if (save) {
+      try {
+        localStorage.setItem("rima_theme", selected);
+      } catch (_) {
+        // The current page still uses the selected theme when storage is unavailable.
+      }
+    }
+    const dark = selected === "dark";
+    themeToggle?.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+    themeToggle?.setAttribute("title", dark ? "Switch to light mode" : "Switch to dark mode");
+    const icon = themeToggle?.querySelector("i");
+    if (icon) icon.className = dark ? "fa-solid fa-sun" : "fa-solid fa-moon";
+    syncChartTheme();
+  };
+  applyTheme(document.documentElement.dataset.theme, false);
+  themeToggle?.addEventListener("click", () => {
+    applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+  });
 
-  const revenueCanvas = document.getElementById("revenueChart");
-  if (revenueCanvas && typeof Chart !== "undefined") {
-    const labels = JSON.parse(revenueCanvas.dataset.labels || "[]");
-    const values = JSON.parse(revenueCanvas.dataset.values || "[]");
-    new Chart(revenueCanvas, {
-      type: "bar",
+  if (typeof Chart === "undefined") return;
+  Chart.defaults.font.family = "Inter, system-ui, -apple-system, sans-serif";
+
+  const readData = (canvas, key) => JSON.parse(canvas.dataset[key] || "[]");
+  const createLineChart = (id, datasets, valueFormatter = (value) => value.toLocaleString()) => {
+    const canvas = document.getElementById(id);
+    if (!canvas) return;
+    const colors = themeColors();
+    const chart = new Chart(canvas, {
+      type: "line",
       data: {
-        labels,
-        datasets: [{
-          label: "Revenue (UGX)",
-          data: values,
-          backgroundColor: "rgba(79, 93, 255, 0.82)",
-          hoverBackgroundColor: "rgba(79, 93, 255, 1)",
-          borderRadius: 8,
-          borderSkipped: false,
-          maxBarThickness: 44
-        }]
+        labels: readData(canvas, "labels"),
+        datasets: datasets.map((dataset) => ({
+          ...dataset,
+          fill: true,
+          tension: 0.35,
+          pointRadius: 3,
+          pointHoverRadius: 5,
+          borderWidth: 2,
+          backgroundColor: dataset.fillColor
+        }))
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        interaction: { intersect: false, mode: "index" },
         plugins: {
-          legend: { display: false },
+          legend: { display: datasets.length > 1, position: "bottom" },
           tooltip: {
-            backgroundColor: "#0f172a",
+            backgroundColor: colors.tooltip,
+            titleColor: colors.tooltipText,
+            bodyColor: colors.tooltipText,
             padding: 10,
             cornerRadius: 8,
-            callbacks: {
-              label: (ctx) => " UGX " + Number(ctx.parsed.y || 0).toLocaleString()
-            }
+            callbacks: { label: (context) => ` ${context.dataset.label}: ${valueFormatter(Number(context.parsed.y || 0))}` }
           }
         },
         scales: {
           x: { grid: { display: false }, border: { display: false } },
-          y: {
-            border: { display: false },
-            ticks: {
-              callback: (v) => {
-                const n = Number(v);
-                if (n >= 1000000) return (n / 1000000).toFixed(1) + "M";
-                if (n >= 1000) return (n / 1000).toFixed(0) + "K";
-                return n;
-              }
-            }
-          }
+          y: { beginAtZero: true, border: { display: false } }
         }
       }
     });
+    charts.push(chart);
+  };
+  const revenueCanvas = document.getElementById("revenueChart");
+  if (revenueCanvas) {
+    createLineChart("revenueChart", [{
+      label: "Revenue (UGX)",
+      data: readData(revenueCanvas, "values"),
+      borderColor: "#6366f1",
+      fillColor: "rgba(99,102,241,0.14)"
+    }], (value) => `UGX ${value.toLocaleString()}`);
+  }
+  const orderVolumeCanvas = document.getElementById("orderVolumeChart");
+  if (orderVolumeCanvas) {
+    createLineChart("orderVolumeChart", [{
+      label: "Orders",
+      data: readData(orderVolumeCanvas, "values"),
+      borderColor: "#06b6d4",
+      fillColor: "rgba(6,182,212,0.14)"
+    }]);
+  }
+  const movementCanvas = document.getElementById("stockMovementChart");
+  if (movementCanvas) {
+    createLineChart("stockMovementChart", [
+      { label: "Received", data: readData(movementCanvas, "received"), borderColor: "#10b981", fillColor: "rgba(16,185,129,0.12)" },
+      { label: "Dispatched", data: readData(movementCanvas, "dispatched"), borderColor: "#f59e0b", fillColor: "rgba(245,158,11,0.12)" }
+    ]);
   }
 
-  const makeDonut = (id, palette) => {
+  const palette = ["#f59e0b", "#6366f1", "#06b6d4", "#10b981", "#22c55e", "#94a3b8", "#f43f5e", "#8b5cf6"];
+  const makeDonut = (id, colors = palette) => {
     const canvas = document.getElementById(id);
-    if (!canvas || typeof Chart === "undefined") return;
-    const labels = JSON.parse(canvas.dataset.labels || "[]");
-    const values = JSON.parse(canvas.dataset.values || "[]");
-    new Chart(canvas, {
+    if (!canvas) return;
+    const theme = themeColors();
+    const chart = new Chart(canvas, {
       type: "doughnut",
       data: {
-        labels,
+        labels: readData(canvas, "labels"),
         datasets: [{
-          data: values,
-          backgroundColor: labels.map((_, i) => palette[i % palette.length]),
-          borderWidth: 0,
+          data: readData(canvas, "values"),
+          backgroundColor: readData(canvas, "labels").map((_, index) => colors[index % colors.length]),
+          borderColor: document.documentElement.dataset.theme === "dark" ? "#1e293b" : "#f8fafc",
+          borderWidth: 2,
           hoverOffset: 4,
           spacing: 2,
           borderRadius: 4
@@ -164,15 +246,33 @@ document.addEventListener("DOMContentLoaded", () => {
         plugins: {
           legend: {
             position: "bottom",
-            labels: { usePointStyle: true, pointStyle: "circle", padding: 14, boxWidth: 8, boxHeight: 8 }
-          }
+            labels: { color: theme.text, usePointStyle: true, pointStyle: "circle", padding: 14, boxWidth: 8, boxHeight: 8 }
+          },
+          tooltip: { backgroundColor: theme.tooltip, titleColor: theme.tooltipText, bodyColor: theme.tooltipText }
         }
       }
     });
+    charts.push(chart);
   };
-  const palette = ["#f59e0b","#4f5dff","#06b6d4","#10b981","#22c55e","#94a3b8","#f43f5e","#8b5cf6"];
-  makeDonut("orderStatusChart", ["#f59e0b","#4f5dff","#06b6d4","#10b981","#22c55e","#94a3b8","#f43f5e","#8b5cf6"]);
-  makeDonut("deliveryStatusChart", ["#f59e0b","#4f5dff","#10b981"]);
-  makeDonut("categoryChart", ["#4f5dff","#10b981","#f59e0b","#06b6d4","#f43f5e","#8b5cf6","#0ea5e9","#94a3b8"]);
-  makeDonut("purchaseStatusChart", ["#4f5dff","#06b6d4","#10b981","#94a3b8"]);
+  const categoryCanvas = document.getElementById("categoryChart");
+  if (categoryCanvas) {
+    const chart = new Chart(categoryCanvas, {
+      type: "bar",
+      data: {
+        labels: readData(categoryCanvas, "labels"),
+        datasets: [{ label: "Units in stock", data: readData(categoryCanvas, "values"), backgroundColor: "rgba(99,102,241,0.82)", hoverBackgroundColor: "#6366f1", borderRadius: 7, borderSkipped: false, maxBarThickness: 44 }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { backgroundColor: themeColors().tooltip, titleColor: themeColors().tooltipText, bodyColor: themeColors().tooltipText } },
+        scales: { x: { grid: { display: false }, border: { display: false } }, y: { beginAtZero: true, border: { display: false } } }
+      }
+    });
+    charts.push(chart);
+  }
+  makeDonut("orderStatusChart", palette);
+  makeDonut("deliveryStatusChart", ["#f59e0b", "#6366f1", "#10b981"]);
+  makeDonut("purchaseStatusChart", ["#6366f1", "#06b6d4", "#10b981", "#94a3b8"]);
+  syncChartTheme();
 });

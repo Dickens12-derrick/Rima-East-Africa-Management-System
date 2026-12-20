@@ -4,7 +4,8 @@ A PHP 8 + MySQL web application prototype based on the RIMA East Africa Limited 
 
 ## Included modules
 - Secure login and role-based access
-- Analytics dashboard with order KPIs, monthly revenue, stock alerts, operational charts and recent orders
+- Role-specific analytics dashboard with monthly revenue, order volume, stock movements, category stock levels, delivery and purchase status charts
+- Persistent Light and Dark themes with a low-glare slate color system
 - Product register, categories, stock levels and manual stock adjustments
 - Customer and supplier directories
 - Customer orders and order-status tracking
@@ -79,14 +80,16 @@ Importing `database/sample_data.sql` loads a realistic RIMA prototype dataset (u
 > The sample data is for demonstration only. Change/delete demo accounts and passwords before any real business use.
 
 ## Roles
-- **Admin:** all modules, user accounts and audit trail.
-- **Manager:** operational modules, inventory adjustments and reports.
-- **Sales:** customers and customer orders.
-- **Procurement:** suppliers, purchase orders and receiving.
-- **Storekeeper:** products, stock adjustments and receiving.
-- **Logistics:** delivery tracking and order status updates.
+- **Admin:** all modules; dashboard includes sales, inventory, procurement and logistics KPIs/charts, low-stock watch and recent orders. Has user accounts and audit trail.
+- **Manager:** all operational modules and the full dashboard (sales trends, stock movements, category stock, order/delivery/purchase breakdowns, low-stock watch and recent orders). User accounts and audit trail remain Admin-only.
+- **Sales:** customer and open-order KPIs, monthly revenue and order-volume line charts, order-status doughnut chart and recent customer orders. Menu: Dashboard, Customers and Customer Orders.
+- **Procurement:** supplier and purchase-order KPIs with purchase-status doughnut chart. Menu: Dashboard, Suppliers and Purchase Orders.
+- **Storekeeper:** product, low-stock and out-of-stock KPIs, received-vs-dispatched stock-movement line chart, stock-by-category bar chart and low-stock watch. Menu: Dashboard, Products & Stock and Purchase Orders (goods receiving).
+- **Logistics:** open-order, pending-delivery and dispatched-delivery KPIs with a delivery-status doughnut chart. Menu: Dashboard, Customer Orders and Deliveries.
 
-The role checks are enforced on the server for the main write operations. Review and refine role permissions with RIMA before any live deployment.
+The theme switcher is in the top navigation. It toggles the soft-slate Light Theme and Midnight Dark Theme, stores the selection in browser `localStorage`, and applies the saved value before the page is painted. Chart.js line, bar and doughnut visualizations use the current theme's text, legend, grid and tooltip colors.
+
+Page access is checked on the server as well as being reflected in the sidebar. Database write handlers continue to enforce their role checks; review and refine permissions with RIMA before any live deployment.
 
 ## Important workflow rules
 - Creating a customer order does not deduct stock. Stock is deducted when its delivery is changed from Pending to Dispatched.
