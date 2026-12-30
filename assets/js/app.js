@@ -109,25 +109,25 @@ document.addEventListener("DOMContentLoaded", () => {
   const themeToggle = document.getElementById("themeToggle");
   const charts = [];
   const cssVar = (name) => (getComputedStyle(document.documentElement).getPropertyValue(name) || "").trim();
-  // RIMA brand palette: Indigo #4A43B2 / Emerald #26D05C (lifted in dark mode).
+  // RIMA brand palette: Indigo #4A43B2 / Emerald #26D05C in both themes.
   const themeColors = () => {
     const dark = document.documentElement.dataset.theme === "dark";
-    const brand = cssVar("--brand") || (dark ? "#6A63D9" : "#4A43B2");
-    const emerald = cssVar("--emerald") || (dark ? "#2EDB66" : "#26D05C");
+    const brand = cssVar("--brand") || "#4A43B2";
+    const emerald = cssVar("--emerald") || "#26D05C";
     return {
       dark,
       brand,
       emerald,
-      brandFill: dark ? "rgba(106, 99, 217, 0.15)" : "rgba(74, 67, 178, 0.15)",
-      emeraldFill: dark ? "rgba(46, 219, 102, 0.15)" : "rgba(38, 208, 92, 0.15)",
-      brandBar: dark ? "rgba(106, 99, 217, 0.82)" : "rgba(74, 67, 178, 0.82)",
-      brandSoft: dark ? "rgba(106, 99, 217, 0.45)" : "rgba(74, 67, 178, 0.40)",
-      emeraldSoft: dark ? "rgba(46, 219, 102, 0.45)" : "rgba(38, 208, 92, 0.40)",
+      brandFill: dark ? "rgba(74, 67, 178, 0.22)" : "rgba(74, 67, 178, 0.12)",
+      emeraldFill: dark ? "rgba(38, 208, 92, 0.18)" : "rgba(38, 208, 92, 0.14)",
+      brandBar: "rgba(74, 67, 178, 0.82)",
+      brandSoft: dark ? "rgba(74, 67, 178, 0.45)" : "rgba(74, 67, 178, 0.40)",
+      emeraldSoft: dark ? "rgba(38, 208, 92, 0.45)" : "rgba(38, 208, 92, 0.40)",
       amber: cssVar("--amber") || (dark ? "#FBBF24" : "#D97706"),
       rose: cssVar("--rose") || (dark ? "#FB7185" : "#E11D48"),
       cyan: cssVar("--cyan") || (dark ? "#22D3EE" : "#0891B2"),
       neutral: "#94A3B8",
-      text: cssVar("--ink-muted") || (dark ? "#CBD5E1" : "#6B7280"),
+      text: cssVar("--ink-muted") || (dark ? "#94A3B8" : "#6B7280"),
       grid: dark ? "rgba(51, 65, 85, 0.7)" : "rgba(226, 229, 236, 0.9)",
       tooltip: cssVar("--ink") || (dark ? "#F1F5F9" : "#1E2430"),
       tooltipText: dark ? "#0F172A" : "#FFFFFF",
