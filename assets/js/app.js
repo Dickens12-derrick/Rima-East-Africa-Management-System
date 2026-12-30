@@ -35,18 +35,29 @@ document.addEventListener("DOMContentLoaded", () => {
   const openMobile = () => {
     sidebar?.classList.add("open");
     overlay?.classList.add("show");
+    overlay?.setAttribute("aria-hidden", "false");
     mobileBtn?.setAttribute("aria-expanded", "true");
     document.body.classList.add("sidebar-open");
   };
   const closeMobile = () => {
     sidebar?.classList.remove("open");
     overlay?.classList.remove("show");
+    overlay?.setAttribute("aria-hidden", "true");
     mobileBtn?.setAttribute("aria-expanded", "false");
     document.body.classList.remove("sidebar-open");
   };
-  mobileBtn?.addEventListener("click", openMobile);
+  mobileBtn?.addEventListener("click", () => {
+    if (sidebar?.classList.contains("open")) closeMobile();
+    else openMobile();
+  });
   mobileClose?.addEventListener("click", closeMobile);
   overlay?.addEventListener("click", closeMobile);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && sidebar?.classList.contains("open")) {
+      closeMobile();
+      mobileBtn?.focus();
+    }
+  });
   window.addEventListener("resize", () => {
     if (window.innerWidth >= 992) closeMobile();
   });
@@ -57,12 +68,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Sidebar: desktop collapse (persisted)
   const desktopBtn = document.getElementById("desktopCollapseBtn");
+  const resizeCharts = () => {
+    charts.forEach((chart) => {
+      try { chart.resize(); } catch (_) {}
+    });
+  };
   const applyCollapsed = (collapsed) => {
     document.body.classList.toggle("sidebar-collapsed", collapsed);
     desktopBtn?.setAttribute("aria-pressed", collapsed ? "true" : "false");
     desktopBtn?.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar");
     const icon = desktopBtn?.querySelector("i");
     if (icon) icon.className = collapsed ? "fa-solid fa-angles-right" : "fa-solid fa-table-columns";
+    setTimeout(resizeCharts, 220);
   };
   let saved = false;
   try {
@@ -120,10 +137,14 @@ document.addEventListener("DOMContentLoaded", () => {
           scale.grid = { ...scale.grid, color: colors.grid };
         });
       }
-      chart.options.plugins.legend.labels.color = colors.text;
-      chart.options.plugins.tooltip.backgroundColor = colors.tooltip;
-      chart.options.plugins.tooltip.titleColor = colors.tooltipText;
-      chart.options.plugins.tooltip.bodyColor = colors.tooltipText;
+      if (chart.options.plugins?.legend?.labels) {
+        chart.options.plugins.legend.labels.color = colors.text;
+      }
+      if (chart.options.plugins?.tooltip) {
+        chart.options.plugins.tooltip.backgroundColor = colors.tooltip;
+        chart.options.plugins.tooltip.titleColor = colors.tooltipText;
+        chart.options.plugins.tooltip.bodyColor = colors.tooltipText;
+      }
       chart.update("none");
     });
   };

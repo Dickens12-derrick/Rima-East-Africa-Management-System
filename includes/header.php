@@ -30,7 +30,7 @@ function nav_active(string $page, string $current): string {
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e($pageTitle ?? APP_NAME) ?> | <?= APP_NAME ?></title>
     <script>
         (() => {
@@ -115,9 +115,9 @@ function nav_active(string $page, string $current): string {
             </div>
         </aside>
 
-        <div class="sidebar-overlay" id="sidebarOverlay" aria-hidden="true"></div>
+        <div class="sidebar-overlay sidebar-backdrop" id="sidebarOverlay" aria-hidden="true"></div>
 
-        <div class="app-main">
+        <div class="app-main main-content">
             <header class="topbar">
                 <div class="topbar-left">
                     <button class="icon-btn mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Open menu" aria-controls="appSidebar" aria-expanded="false">
@@ -153,7 +153,7 @@ function nav_active(string $page, string $current): string {
                         <i class="fa-regular fa-calendar"></i>
                         <span><?= date('d M Y') ?></span>
                     </div>
-                    <div class="user-chip">
+                    <div class="user-chip" title="<?= e(($user["full_name"] ?? "") . " · " . ucfirst($user["role"] ?? "")) ?>">
                         <div class="user-avatar"><?= e(strtoupper(substr((string)($user['full_name'] ?? 'U'), 0, 1))) ?></div>
                         <div class="user-meta">
                             <div class="user-name"><?= e($user["full_name"] ?? "") ?></div>

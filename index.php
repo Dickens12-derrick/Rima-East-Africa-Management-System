@@ -628,7 +628,7 @@ if ($page === "dashboard") {
 
 <div class="row g-3 mb-4 dashboard-kpis">
     <?php foreach ($kpis as $k): ?>
-    <div class="col-6 col-xl-3">
+    <div class="col-12 col-sm-6 col-xl-3">
         <a class="stat-card-link" href="<?= e($k[4]) ?>">
             <div class="stat-card">
                 <div class="stat-card-top">
@@ -659,7 +659,7 @@ if ($page === "dashboard") {
                 </div>
                 <span class="status-pill status-approved"><span class="status-dot"></span>Live data</span>
             </div>
-            <div class="chart-wrap line">
+            <div class="chart-wrapper chart-wrap line">
                 <canvas id="revenueChart" data-labels='<?= e(json_encode($revenueLabels)) ?>' data-values='<?= e(json_encode($revenueValues)) ?>'></canvas>
             </div>
         </div>
@@ -673,7 +673,7 @@ if ($page === "dashboard") {
                 </div>
                 <a class="btn btn-sm btn-light" href="index.php?page=orders">View orders</a>
             </div>
-            <div class="chart-wrap line">
+            <div class="chart-wrapper chart-wrap line">
                 <canvas id="orderVolumeChart" data-labels='<?= e(json_encode($revenueLabels)) ?>' data-values='<?= e(json_encode($orderVolumeValues)) ?>'></canvas>
             </div>
         </div>
@@ -683,14 +683,14 @@ if ($page === "dashboard") {
     <div class="col-lg-7">
         <div class="panel h-100">
             <div class="panel-header"><div><h5 class="panel-title">Inventory stock movements</h5><div class="panel-subtitle">Units received vs. dispatched by month</div></div></div>
-            <div class="chart-wrap line"><canvas id="stockMovementChart" data-labels='<?= e(json_encode($movementLabels)) ?>' data-received='<?= e(json_encode($receivedValues)) ?>' data-dispatched='<?= e(json_encode($dispatchedValues)) ?>'></canvas></div>
+            <div class="chart-wrapper chart-wrap line"><canvas id="stockMovementChart" data-labels='<?= e(json_encode($movementLabels)) ?>' data-received='<?= e(json_encode($receivedValues)) ?>' data-dispatched='<?= e(json_encode($dispatchedValues)) ?>'></canvas></div>
         </div>
     </div>
     <div class="col-lg-5">
         <div class="panel h-100">
             <div class="panel-header"><div><h5 class="panel-title">Stock by category</h5><div class="panel-subtitle">Available units in the catalog</div></div></div>
             <?php if ($categoryRows): ?>
-            <div class="chart-wrap bar"><canvas id="categoryChart" data-labels='<?= e(json_encode($categoryLabels)) ?>' data-values='<?= e(json_encode($categoryValues)) ?>'></canvas></div>
+            <div class="chart-wrapper chart-wrap bar"><canvas id="categoryChart" data-labels='<?= e(json_encode($categoryLabels)) ?>' data-values='<?= e(json_encode($categoryValues)) ?>'></canvas></div>
             <?php else: ?><div class="chart-empty"><i class="fa-solid fa-chart-column"></i><span>No products recorded yet.</span></div><?php endif; ?>
         </div>
     </div>
@@ -719,7 +719,7 @@ if ($page === "dashboard") {
         <div class="panel h-100">
             <div class="panel-header"><div><h5 class="panel-title">Order status</h5><div class="panel-subtitle">Current order mix</div></div></div>
             <?php if ($orderStatusRows): ?>
-            <div class="chart-wrap donut"><canvas id="orderStatusChart" data-labels='<?= e(json_encode($orderStatusLabels)) ?>' data-values='<?= e(json_encode($orderStatusValues)) ?>'></canvas></div>
+            <div class="chart-wrapper chart-wrap donut"><canvas id="orderStatusChart" data-labels='<?= e(json_encode($orderStatusLabels)) ?>' data-values='<?= e(json_encode($orderStatusValues)) ?>'></canvas></div>
             <?php else: ?><div class="chart-empty"><i class="fa-solid fa-chart-pie"></i><span>No orders to display.</span></div><?php endif; ?>
         </div>
     </div>
@@ -729,17 +729,17 @@ if ($page === "dashboard") {
         <div class="panel h-100">
             <div class="panel-header"><div><h5 class="panel-title">Delivery status</h5><div class="panel-subtitle">Pending, dispatched and delivered records</div></div></div>
             <?php if ($deliveryRows): ?>
-            <div class="chart-wrap donut"><canvas id="deliveryStatusChart" data-labels='<?= e(json_encode($deliveryLabels)) ?>' data-values='<?= e(json_encode($deliveryValues)) ?>'></canvas></div>
+            <div class="chart-wrapper chart-wrap donut"><canvas id="deliveryStatusChart" data-labels='<?= e(json_encode($deliveryLabels)) ?>' data-values='<?= e(json_encode($deliveryValues)) ?>'></canvas></div>
             <?php else: ?><div class="chart-empty"><i class="fa-solid fa-chart-pie"></i><span>No delivery records yet.</span></div><?php endif; ?>
         </div>
     </div>
     <?php endif; ?>
     <?php if ($canSeeProcurement): ?>
-    <div class="col-12 col-sm-6 col-xl-3">
+    <div class="col-12 col-sm-6 col-xl-4">
         <div class="panel h-100">
             <div class="panel-header"><div><h5 class="panel-title">Purchase order status</h5><div class="panel-subtitle">Procurement pipeline at a glance</div></div></div>
             <?php if ($poRows): ?>
-            <div class="chart-wrap donut"><canvas id="purchaseStatusChart" data-labels='<?= e(json_encode($poLabels)) ?>' data-values='<?= e(json_encode($poValues)) ?>'></canvas></div>
+            <div class="chart-wrapper chart-wrap donut"><canvas id="purchaseStatusChart" data-labels='<?= e(json_encode($poLabels)) ?>' data-values='<?= e(json_encode($poValues)) ?>'></canvas></div>
             <?php else: ?><div class="chart-empty"><i class="fa-solid fa-chart-pie"></i><span>No purchase orders yet.</span></div><?php endif; ?>
         </div>
     </div>
@@ -753,7 +753,6 @@ if ($page === "dashboard") {
             <h5 class="panel-title">Recent customer orders</h5>
             <div class="panel-subtitle">Latest orders across healthcare customers</div>
         </div>
-        <?php endif; ?>
         <a class="btn btn-sm btn-outline-primary" href="index.php?page=orders">View all orders</a>
     </div>
     <div class="table-responsive">
@@ -785,6 +784,7 @@ if ($page === "dashboard") {
         </table>
     </div>
 </div>
+<?php endif; ?>
 
 <?php
  require "includes/footer.php";
@@ -827,197 +827,116 @@ if ($page === "products") {
     );
     ?>
 <div class="row g-3">
-    <div class="col-xl-4">
+    <div class="col-12 col-xl-4">
         <div class="panel">
-            <h5 class="fw-bold mb-3">
-                <?= $edit
-                     ? "Edit product"
-                     : "Add product" ?>
-            </h5>
+            <h5 class="fw-bold mb-3"><?= $edit ? "Edit product" : "Add product" ?></h5>
             <form method="post">
-                <input type="hidden" name="csrf" value="
-                <?= csrf_token() ?>
-                ">
+                <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
                 <input type="hidden" name="action" value="save_product">
-                <input type="hidden" name="id" value="
-                <?= e(
-                    $edit["id"] ?? 0,
-                ) ?>
-                ">
+                <input type="hidden" name="id" value="<?= e($edit["id"] ?? 0) ?>">
                 <?php foreach (
-                     [
-                         "sku" => "Product code / SKU",
-                         "name" => "Product name",
-                         "description" => "Description",
-                         "unit" => "Unit of measure",
-                         "cost_price" => "Cost price (UGX)",
-                         "selling_price" => "Selling price (UGX)",
-                         "reorder_level" => "Reorder level",
-                     ]
-                     as $k => $label
-                 ): ?>
-                <label class="form-label">
-                    <?= $label ?>
-                </label>
-                <?php if (
-                    $k === "description"
+                    [
+                        "sku" => "Product code / SKU",
+                        "name" => "Product name",
+                        "description" => "Description",
+                        "unit" => "Unit of measure",
+                        "cost_price" => "Cost price (UGX)",
+                        "selling_price" => "Selling price (UGX)",
+                        "reorder_level" => "Reorder level",
+                    ]
+                    as $k => $label
                 ): ?>
-                <textarea class="form-control mb-2" name="
-                <?= $k ?>
-                ">
-                <?= e(
-                    $edit[$k] ?? "",
-                ) ?>
-            </textarea>
-            <?php else: ?>
-            <input class="form-control mb-2" name="
-            <?= $k ?>
-            "
-            <?= in_array(
-                $k,
-                ["cost_price", "selling_price", "reorder_level"],
-            )
-                ? 'type="number" min="0" step="0.01"'
-                : 'type="text"' ?>
-            value="
-            <?= e(
-                 $edit[$k] ?? ($k === "unit" ? "Unit" : ""),
-             ) ?>
-            "
-            <?= $k === "sku" || $k === "name"
-                ? "required"
-                : "" ?>
-            >
-            <?php endif;endforeach; ?>
-            <label class="form-label">Category</label>
-            <select class="form-select mb-3" name="category_id">
-                <option value="">Select category</option>
-                <?php foreach (
-                     $cats
-                     as $c
-                 ): ?>
-                <option value="
-                <?= $c["id"] ?>
-                "
-                <?= ($edit["category_id"] ?? "") ==
-                $c["id"]
-                    ? "selected"
-                    : "" ?>
-                >
-                <?= e(
-                    $c["name"],
-                ) ?>
-            </option>
-            <?php endforeach; ?>
-        </select>
-        <button class="btn btn-primary w-100">Save product</button>
-    </form>
-</div>
-<div class="panel mt-3">
-    <h6 class="fw-bold">Manual stock adjustment</h6>
-    <form method="post">
-        <input type="hidden" name="csrf" value="
-        <?= csrf_token() ?>
-        ">
-        <input type="hidden" name="action" value="adjust_stock">
-        <select class="form-select mb-2" name="product_id" required>
-            <option value="">Select product</option>
-            <?php foreach (
-                $rows
-                as $p
-            ): ?>
-            <option value="
-            <?= $p["id"] ?>
-            ">
-            <?= e($p["name"]) ?>
-            (
-            <?= e(
-                 $p["quantity"],
-             ) ?>
-        )</option>
-        <?php endforeach; ?>
-    </select>
-    <div class="row">
-        <div class="col-6">
-            <select class="form-select" name="direction">
-                <option>IN</option>
-                <option>OUT</option>
-            </select>
-        </div>
-        <div class="col-6">
-            <input class="form-control" type="number" min="1" name="quantity" placeholder="Qty" required>
-        </div>
-    </div>
-    <button class="btn btn-outline-primary w-100 mt-2">Adjust stock</button>
-</form>
-</div>
-</div>
-<div class="col-xl-8">
-    <div class="panel">
-        <div class="d-flex justify-content-between mb-3">
-            <h5 class="fw-bold">Product register</h5>
-            <input class="form-control w-auto" placeholder="Search products..." data-table-search>
-        </div>
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0 searchable">
-                <thead>
-                    <tr>
-                        <th>SKU</th>
-                        <th>Product</th>
-                        <th>Category</th>
-                        <th>Stock</th>
-                        <th>Reorder</th>
-                        <th>Price</th>
-                        <th>
-                        </th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach (
-                         $rows
-                         as $p
-                     ): ?>
-                    <tr>
-                        <td>
-                            <?= e($p["sku"]) ?>
-                        </td>
-                        <td>
-                            <?= e($p["name"]) ?>
-                        </td>
-                        <td>
-                            <?= e(
-                                $p["category"] ?? "—",
-                            ) ?>
-                        </td>
-                        <td>
-                            <strong>
-                                <?= e($p["quantity"]) ?>
-                            </strong>
-                        </td>
-                        <td>
-                            <?= e(
-                                $p["reorder_level"],
-                            ) ?>
-                        </td>
-                        <td class="amount">
-                            <?= money(
-                                $p["selling_price"],
-                            ) ?>
-                        </td>
-                        <td>
-                            <a class="btn btn-sm btn-outline-primary" href="index.php?page=products&edit=
-                            <?= $p[
-                                "id"
-                            ] ?>
-                        ">Edit</a>
-                    </td>
-                </tr>
+                    <label class="form-label" for="product_<?= e($k) ?>"><?= e($label) ?></label>
+                    <?php if ($k === "description"): ?>
+                        <textarea class="form-control mb-2" id="product_<?= e($k) ?>" name="<?= e($k) ?>"><?= e($edit[$k] ?? "") ?></textarea>
+                    <?php else: ?>
+                        <input
+                            class="form-control mb-2"
+                            id="product_<?= e($k) ?>"
+                            name="<?= e($k) ?>"
+                            <?= in_array($k, ["cost_price", "selling_price", "reorder_level"], true) ? 'type="number" min="0" step="0.01"' : 'type="text"' ?>
+                            value="<?= e($edit[$k] ?? ($k === "unit" ? "Unit" : "")) ?>"
+                            <?= $k === "sku" || $k === "name" ? "required" : "" ?>
+                        >
+                    <?php endif; ?>
                 <?php endforeach; ?>
-            </tbody>
-        </table>
+                <label class="form-label" for="product_category_id">Category</label>
+                <select class="form-select mb-3" id="product_category_id" name="category_id">
+                    <option value="">Select category</option>
+                    <?php foreach ($cats as $c): ?>
+                        <option value="<?= (int) $c["id"] ?>" <?= ($edit["category_id"] ?? "") == $c["id"] ? "selected" : "" ?>><?= e($c["name"]) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <button class="btn btn-primary w-100" type="submit">Save product</button>
+            </form>
+        </div>
+        <div class="panel mt-3">
+            <h6 class="fw-bold mb-3">Manual stock adjustment</h6>
+            <form method="post">
+                <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
+                <input type="hidden" name="action" value="adjust_stock">
+                <select class="form-select mb-2" name="product_id" required>
+                    <option value="">Select product</option>
+                    <?php foreach ($rows as $p): ?>
+                        <option value="<?= (int) $p["id"] ?>"><?= e($p["name"]) ?> (<?= e($p["quantity"]) ?>)</option>
+                    <?php endforeach; ?>
+                </select>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <select class="form-select" name="direction">
+                            <option value="IN">IN</option>
+                            <option value="OUT">OUT</option>
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <input class="form-control" type="number" min="1" name="quantity" placeholder="Qty" required>
+                    </div>
+                </div>
+                <button class="btn btn-outline-primary w-100 mt-2" type="submit">Adjust stock</button>
+            </form>
+        </div>
     </div>
-</div>
-</div>
+    <div class="col-12 col-xl-8">
+        <div class="panel">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h5 class="fw-bold mb-0">Product register</h5>
+                <input class="form-control flex-grow-1 flex-sm-grow-0" style="min-width: 180px; max-width: 280px;" placeholder="Search products..." data-table-search>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 searchable">
+                    <thead>
+                        <tr>
+                            <th>SKU</th>
+                            <th>Product</th>
+                            <th>Category</th>
+                            <th>Stock</th>
+                            <th>Reorder</th>
+                            <th class="th-amount">Price</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($rows as $p): ?>
+                            <tr>
+                                <td class="order-id"><?= e($p["sku"]) ?></td>
+                                <td class="cell-primary"><?= e($p["name"]) ?></td>
+                                <td><?= e($p["category"] ?? "—") ?></td>
+                                <td><strong><?= e($p["quantity"]) ?></strong></td>
+                                <td><?= e($p["reorder_level"]) ?></td>
+                                <td class="amount"><?= money($p["selling_price"]) ?></td>
+                                <td class="text-end nowrap">
+                                    <a class="btn btn-sm btn-outline-primary" href="index.php?page=products&amp;edit=<?= (int) $p["id"] ?>">Edit</a>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                        <?php if (!$rows): ?>
+                            <tr><td colspan="7" class="empty-state"><i class="fa-solid fa-boxes-stacked"></i>No products recorded yet.</td></tr>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
 </div>
 <?php
 } elseif ($page === "customers" || $page === "suppliers") {
@@ -1038,28 +957,13 @@ if ($page === "products") {
     $rows = table_rows($pdo, "SELECT * FROM $table ORDER BY name");
     ?>
 <div class="row g-3">
-    <div class="col-xl-4">
+    <div class="col-12 col-xl-4">
         <div class="panel">
-            <h5 class="fw-bold mb-3">
-                <?= $edit
-                     ? "Edit"
-                     : "Add" ?>
-                <?= $label ?>
-            </h5>
+            <h5 class="fw-bold mb-3"><?= $edit ? "Edit" : "Add" ?> <?= e($label) ?></h5>
             <form method="post">
-                <input type="hidden" name="csrf" value="
-                <?= csrf_token() ?>
-                ">
-                <input type="hidden" name="action" value="
-                <?= $isC
-                    ? "save_customer"
-                    : "save_supplier" ?>
-                ">
-                <input type="hidden" name="id" value="
-                <?= e(
-                    $edit["id"] ?? 0,
-                ) ?>
-                ">
+                <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
+                <input type="hidden" name="action" value="<?= $isC ? "save_customer" : "save_supplier" ?>">
+                <input type="hidden" name="id" value="<?= e($edit["id"] ?? 0) ?>">
                 <?php foreach (
                     [
                         "name" => "Organization name",
@@ -1070,96 +974,60 @@ if ($page === "products") {
                     ]
                     as $k => $v
                 ): ?>
-                <label class="form-label">
-                    <?= $v ?>
-                </label>
-                <?php if (
-                    $k === "address"
-                ): ?>
-                <textarea class="form-control mb-2" name="
-                <?= $k ?>
-                ">
-                <?= e(
-                    $edit[$k] ?? "",
-                ) ?>
-            </textarea>
-            <?php else: ?>
-            <input class="form-control mb-2" name="
-            <?= $k ?>
-            "
-            <?= $k ===
-            "email"
-                ? 'type="email"'
-                : 'type="text"' ?>
-            value="
-            <?= e($edit[$k] ?? "") ?>
-            "
-            <?= $k === "name"
-                ? "required"
-                : "" ?>
-            >
-            <?php endif;endforeach; ?>
-            <button class="btn btn-primary w-100">Save
-                <?= $label ?>
-            </button>
-        </form>
-    </div>
-</div>
-<div class="col-xl-8">
-    <div class="panel">
-        <h5 class="fw-bold mb-3">
-            <?= $label ?>
-        directory</h5>
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th>Name</th>
-                        <th>Contact</th>
-                        <th>Email</th>
-                        <th>Phone</th>
-                        <th>
-                        </th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach (
-                         $rows
-                         as $r
-                     ): ?>
-                    <tr>
-                        <td>
-                            <?= e($r["name"]) ?>
-                        </td>
-                        <td>
-                            <?= e(
-                                $r["contact_person"],
-                            ) ?>
-                        </td>
-                        <td>
-                            <?= e($r["email"]) ?>
-                        </td>
-                        <td>
-                            <?= e(
-                                $r["phone"],
-                            ) ?>
-                        </td>
-                        <td>
-                            <a class="btn btn-sm btn-outline-primary" href="index.php?page=
-                            <?= $page ?>
-                            &edit=
-                            <?= $r[
-                                "id"
-                            ] ?>
-                        ">Edit</a>
-                    </td>
-                </tr>
+                    <label class="form-label" for="party_<?= e($k) ?>"><?= e($v) ?></label>
+                    <?php if ($k === "address"): ?>
+                        <textarea class="form-control mb-2" id="party_<?= e($k) ?>" name="<?= e($k) ?>"><?= e($edit[$k] ?? "") ?></textarea>
+                    <?php else: ?>
+                        <input
+                            class="form-control mb-2"
+                            id="party_<?= e($k) ?>"
+                            name="<?= e($k) ?>"
+                            <?= $k === "email" ? 'type="email"' : 'type="text"' ?>
+                            value="<?= e($edit[$k] ?? "") ?>"
+                            <?= $k === "name" ? "required" : "" ?>
+                        >
+                    <?php endif; ?>
                 <?php endforeach; ?>
-            </tbody>
-        </table>
+                <button class="btn btn-primary w-100 mt-1" type="submit">Save <?= e($label) ?></button>
+            </form>
+        </div>
     </div>
-</div>
-</div>
+    <div class="col-12 col-xl-8">
+        <div class="panel">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h5 class="fw-bold mb-0"><?= e($label) ?> directory</h5>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Contact</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($rows as $r): ?>
+                            <tr>
+                                <td class="cell-primary"><?= e($r["name"]) ?></td>
+                                <td><?= e($r["contact_person"]) ?></td>
+                                <td><?= e($r["email"]) ?></td>
+                                <td class="nowrap"><?= e($r["phone"]) ?></td>
+                                <td class="text-end nowrap">
+                                    <a class="btn btn-sm btn-outline-primary" href="index.php?page=<?= e($page) ?>&amp;edit=<?= (int) $r["id"] ?>">Edit</a>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                        <?php if (!$rows): ?>
+                            <tr><td colspan="5" class="empty-state"><i class="fa-regular fa-address-book"></i>No <?= e(strtolower($label)) ?>s recorded yet.</td></tr>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
 </div>
 <?php
 } elseif ($page === "orders") {
@@ -1175,67 +1043,47 @@ if ($page === "products") {
         "SELECT o.*,c.name customer FROM orders o JOIN customers c ON c.id=o.customer_id ORDER BY o.id DESC",
     );
     ?>
+<?php if (has_role(["admin", "manager", "sales"])): ?>
 <div class="panel mb-3">
     <h5 class="fw-bold mb-3">Create customer order</h5>
     <form method="post" class="row g-3">
-        <input type="hidden" name="csrf" value="
-        <?= csrf_token() ?>
-        ">
+        <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
         <input type="hidden" name="action" value="create_order">
-        <div class="col-md-3">
-            <label class="form-label">Customer</label>
-            <select class="form-select" name="customer_id" required>
+        <div class="col-12 col-sm-6 col-lg-3">
+            <label class="form-label" for="order_customer_id">Customer</label>
+            <select class="form-select" id="order_customer_id" name="customer_id" required>
                 <option value="">Choose</option>
-                <?php foreach (
-                    $customers
-                    as $c
-                ): ?>
-                <option value="
-                <?= $c["id"] ?>
-                ">
-                <?= e(
-                    $c["name"],
-                ) ?>
-            </option>
-            <?php endforeach; ?>
-        </select>
-    </div>
-    <div class="col-md-3">
-        <label class="form-label">Product</label>
-        <select class="form-select" name="product_id" required>
-            <?php foreach (
-                $products
-                as $p
-            ): ?>
-            <option value="
-            <?= $p["id"] ?>
-            ">
-            <?= e($p["name"]) ?>
-            · stock
-            <?= $p[
-                 "quantity"
-             ] ?>
-        </option>
-        <?php endforeach; ?>
-    </select>
+                <?php foreach ($customers as $c): ?>
+                    <option value="<?= (int) $c["id"] ?>"><?= e($c["name"]) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+            <label class="form-label" for="order_product_id">Product</label>
+            <select class="form-select" id="order_product_id" name="product_id" required>
+                <?php foreach ($products as $p): ?>
+                    <option value="<?= (int) $p["id"] ?>"><?= e($p["name"]) ?> · stock <?= e($p["quantity"]) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-2">
+            <label class="form-label" for="order_quantity">Quantity</label>
+            <input class="form-control" id="order_quantity" type="number" name="quantity" min="1" required>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-2">
+            <label class="form-label" for="order_unit_price">Unit price (UGX)</label>
+            <input class="form-control" id="order_unit_price" type="number" name="unit_price" min="0" step="0.01" required>
+        </div>
+        <div class="col-12 col-lg-2">
+            <label class="form-label" for="order_notes">Notes</label>
+            <input class="form-control" id="order_notes" name="notes">
+        </div>
+        <div class="col-12">
+            <button class="btn btn-primary btn-mobile-block" type="submit">Create order</button>
+        </div>
+    </form>
 </div>
-<div class="col-md-2">
-    <label class="form-label">Quantity</label>
-    <input class="form-control" type="number" name="quantity" min="1" required>
-</div>
-<div class="col-md-2">
-    <label class="form-label">Unit price (UGX)</label>
-    <input class="form-control" type="number" name="unit_price" min="0" step="0.01" required>
-</div>
-<div class="col-md-2">
-    <label class="form-label">Notes</label>
-    <input class="form-control" name="notes">
-</div>
-<div class="col-12">
-    <button class="btn btn-primary">Create order</button>
-</div>
-</form>
-</div>
+<?php endif; ?>
 <div class="panel">
     <h5 class="fw-bold mb-3">Order register</h5>
     <div class="table-responsive">
@@ -1245,78 +1093,50 @@ if ($page === "products") {
                     <th>Order no.</th>
                     <th>Customer</th>
                     <th>Date</th>
-                    <th>Total</th>
+                    <th class="th-amount">Total</th>
                     <th>Status</th>
                     <th>Update status</th>
                 </tr>
             </thead>
             <tbody>
-                <?php foreach (
-                     $rows
-                     as $r
-                 ): ?>
-                <tr>
-                    <td>
-                        <?= e($r["order_no"]) ?>
-                    </td>
-                    <td>
-                        <?= e(
-                            $r["customer"],
-                        ) ?>
-                    </td>
-                    <td class="date-cell nowrap">
-                        <?= e($r["order_date"]) ?>
-                    </td>
-                    <td>
-                        <?= money(
-                            $r["total"],
-                        ) ?>
-                    </td>
-                    <td>
-                        <?= status_badge(
-                            $r["status"],
-                        ) ?>
-                    </td>
-                    <td>
-                        <form method="post" class="d-flex gap-1">
-                            <input type="hidden" name="csrf" value="
-                            <?= csrf_token() ?>
-                            ">
-                            <input type="hidden" name="action" value="update_order">
-                            <input type="hidden" name="id" value="
-                            <?= $r[
-                                "id"
-                            ] ?>
-                            ">
-                            <select class="form-select form-select-sm" name="status">
-                                <?php foreach (
-                                    [
-                                        "Pending",
-                                        "Approved",
-                                        "Partially Fulfilled",
-                                        "Ready for Delivery",
-                                        "Delivered",
-                                        "Cancelled",
-                                    ]
-                                    as $st
-                                ): ?>
-                                <option
-                                <?= $r["status"] === $st
-                                    ? "selected"
-                                    : "" ?>
-                                >
-                                <?= $st ?>
-                            </option>
-                            <?php endforeach; ?>
-                        </select>
-                        <button class="btn btn-sm btn-outline-primary">Save</button>
-                    </form>
-                </td>
-            </tr>
-            <?php endforeach; ?>
-        </tbody>
-    </table>
-</div>
+                <?php foreach ($rows as $r): ?>
+                    <tr>
+                        <td class="order-id"><?= e($r["order_no"]) ?></td>
+                        <td class="cell-primary"><?= e($r["customer"]) ?></td>
+                        <td class="date-cell nowrap"><?= e($r["order_date"]) ?></td>
+                        <td class="amount"><?= money($r["total"]) ?></td>
+                        <td class="nowrap"><?= status_badge($r["status"]) ?></td>
+                        <td>
+                            <form method="post" class="d-flex gap-2 align-items-center" style="min-width: 210px;">
+                                <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
+                                <input type="hidden" name="action" value="update_order">
+                                <input type="hidden" name="id" value="<?= (int) $r["id"] ?>">
+                                <select class="form-select form-select-sm" name="status">
+                                    <?php foreach (
+                                        [
+                                            "Pending",
+                                            "Approved",
+                                            "Partially Fulfilled",
+                                            "Ready for Delivery",
+                                            "Delivered",
+                                            "Cancelled",
+                                        ]
+                                        as $st
+                                    ): ?>
+                                        <option value="<?= e($st) ?>" <?= $r["status"] === $st ? "selected" : "" ?>><?= e($st) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <button class="btn btn-sm btn-outline-primary flex-shrink-0" type="submit">Save</button>
+                            </form>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                <?php if (!$rows): ?>
+                    <tr><td colspan="6" class="empty-state"><i class="fa-regular fa-folder-open"></i>No orders recorded yet.</td></tr>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
 </div>
 <?php
 } elseif ($page === "purchases") {
@@ -1332,161 +1152,96 @@ if ($page === "products") {
         "SELECT po.*,s.name supplier FROM purchase_orders po JOIN suppliers s ON s.id=po.supplier_id ORDER BY po.id DESC",
     );
     ?>
+<?php if (has_role(["admin", "manager", "procurement"])): ?>
 <div class="panel mb-3">
     <h5 class="fw-bold mb-3">Create purchase order</h5>
     <form method="post" class="row g-3">
-        <input type="hidden" name="csrf" value="
-        <?= csrf_token() ?>
-        ">
+        <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
         <input type="hidden" name="action" value="create_purchase">
-        <div class="col-md-3">
-            <label class="form-label">Supplier</label>
-            <select class="form-select" name="supplier_id" required>
+        <div class="col-12 col-sm-6 col-lg-3">
+            <label class="form-label" for="po_supplier_id">Supplier</label>
+            <select class="form-select" id="po_supplier_id" name="supplier_id" required>
                 <option value="">Choose</option>
-                <?php foreach (
-                    $suppliers
-                    as $s
-                ): ?>
-                <option value="
-                <?= $s["id"] ?>
-                ">
-                <?= e(
-                    $s["name"],
-                ) ?>
-            </option>
-            <?php endforeach; ?>
-        </select>
-    </div>
-    <div class="col-md-3">
-        <label class="form-label">Product</label>
-        <select class="form-select" name="product_id" required>
-            <?php foreach (
-                $products
-                as $p
-            ): ?>
-            <option value="
-            <?= $p["id"] ?>
-            ">
-            <?= e(
-                $p["name"],
-            ) ?>
-        </option>
-        <?php endforeach; ?>
-    </select>
+                <?php foreach ($suppliers as $s): ?>
+                    <option value="<?= (int) $s["id"] ?>"><?= e($s["name"]) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+            <label class="form-label" for="po_product_id">Product</label>
+            <select class="form-select" id="po_product_id" name="product_id" required>
+                <?php foreach ($products as $p): ?>
+                    <option value="<?= (int) $p["id"] ?>"><?= e($p["name"]) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-2">
+            <label class="form-label" for="po_quantity">Quantity</label>
+            <input class="form-control" id="po_quantity" type="number" min="1" name="quantity" required>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-2">
+            <label class="form-label" for="po_unit_cost">Unit cost</label>
+            <input class="form-control" id="po_unit_cost" type="number" min="0" step=".01" name="unit_cost" required>
+        </div>
+        <div class="col-12 col-lg-2">
+            <label class="form-label" for="po_notes">Notes</label>
+            <input class="form-control" id="po_notes" name="notes">
+        </div>
+        <div class="col-12">
+            <button class="btn btn-primary btn-mobile-block" type="submit">Create purchase order</button>
+        </div>
+    </form>
 </div>
-<div class="col-md-2">
-    <label class="form-label">Quantity</label>
-    <input class="form-control" type="number" min="1" name="quantity" required>
-</div>
-<div class="col-md-2">
-    <label class="form-label">Unit cost</label>
-    <input class="form-control" type="number" min="0" step=".01" name="unit_cost" required>
-</div>
-<div class="col-md-2">
-    <label class="form-label">Notes</label>
-    <input class="form-control" name="notes">
-</div>
-<div class="col-12">
-    <button class="btn btn-primary">Create purchase order</button>
-</div>
-</form>
-</div>
+<?php endif; ?>
 <div class="panel">
     <h5 class="fw-bold mb-3">Purchase register and goods receiving</h5>
-    <?php foreach (
-         $rows
-         as $r
-     ): ?>
-    <div class="border rounded-3 p-3 mb-3">
-        <div class="d-flex flex-wrap justify-content-between">
-            <div>
-                <strong>
-                    <?= e(
-                        $r["po_no"],
-                    ) ?>
-                </strong> ·
-                <?= e($r["supplier"]) ?>
-                ·
-                <?= e(
-                     $r["po_date"],
-                 ) ?>
+    <?php if (!$rows): ?>
+        <div class="empty-state"><i class="fa-solid fa-file-invoice"></i>No purchase orders recorded yet.</div>
+    <?php endif; ?>
+    <?php foreach ($rows as $r): ?>
+        <div class="border rounded-3 p-3 mb-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <strong class="order-id"><?= e($r["po_no"]) ?></strong> · <?= e($r["supplier"]) ?> · <span class="date-cell"><?= e($r["po_date"]) ?></span>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <?= status_badge($r["status"]) ?>
+                    <strong class="amount"><?= money($r["total"]) ?></strong>
+                </div>
             </div>
-            <div>
-                <?= status_badge(
-                    $r["status"],
-                ) ?>
-                <strong class="ms-2">
-                    <?= money($r["total"]) ?>
-                </strong>
-            </div>
+            <?php
+            $items = table_rows(
+                $pdo,
+                "SELECT pi.*,p.name,p.sku FROM purchase_items pi JOIN products p ON p.id=pi.product_id WHERE pi.purchase_id=?",
+                [$r["id"]],
+            );
+            foreach ($items as $it):
+                $remaining = (int) $it["quantity"] - (int) $it["received_quantity"];
+            ?>
+                <div class="row g-2 align-items-center mt-2">
+                    <div class="col-12 col-md-5">
+                        <?= e($it["name"]) ?> <small class="muted">(<?= e($it["sku"]) ?>)</small>
+                    </div>
+                    <div class="col-12 col-md-3 small">
+                        Ordered: <?= (int) $it["quantity"] ?> · Received: <?= (int) $it["received_quantity"] ?>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <?php if ($remaining > 0): ?>
+                            <form method="post" class="d-flex flex-wrap flex-sm-nowrap gap-2 align-items-center">
+                                <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
+                                <input type="hidden" name="action" value="receive_purchase">
+                                <input type="hidden" name="purchase_id" value="<?= (int) $r["id"] ?>">
+                                <input type="hidden" name="item_id" value="<?= (int) $it["id"] ?>">
+                                <input class="form-control form-control-sm" style="min-width: 110px;" type="number" name="received" min="1" max="<?= $remaining ?>" placeholder="Qty received" required>
+                                <button class="btn btn-sm btn-outline-primary flex-shrink-0 btn-mobile-block" type="submit">Receive</button>
+                            </form>
+                        <?php else: ?>
+                            <span class="text-success small fw-semibold"><i class="fa-solid fa-circle-check me-1"></i>Fully received</span>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            <?php endforeach; ?>
         </div>
-        <?php
-        $items = table_rows(
-            $pdo,
-            "SELECT pi.*,p.name,p.sku FROM purchase_items pi JOIN products p ON p.id=pi.product_id WHERE pi.purchase_id=?",
-            [$r["id"]],
-        );
-        foreach (
-            $items
-            as $it
-        ): ?>
-        <div class="row align-items-center mt-2">
-            <div class="col-md-5">
-                <?= e(
-                    $it["name"],
-                ) ?>
-                <small class="muted">(
-                    <?= e(
-                         $it["sku"],
-                     ) ?>
-                )</small>
-            </div>
-            <div class="col-md-3 small">Ordered:
-                <?= $it[
-                    "quantity"
-                ] ?>
-                · Received:
-                <?= $it[
-                     "received_quantity"
-                 ] ?>
-            </div>
-            <div class="col-md-4">
-                <?php if (
-                    $it["received_quantity"] < $it["quantity"]
-                ): ?>
-                <form method="post" class="d-flex gap-2">
-                    <input type="hidden" name="csrf" value="
-                    <?= csrf_token() ?>
-                    ">
-                    <input type="hidden" name="action" value="receive_purchase">
-                    <input type="hidden" name="purchase_id" value="
-                    <?= $r[
-                        "id"
-                    ] ?>
-                    ">
-                    <input type="hidden" name="item_id" value="
-                    <?= $it[
-                        "id"
-                    ] ?>
-                    ">
-                    <input class="form-control form-control-sm" type="number" name="received" min="1" max="
-                    <?= $it[
-                        "quantity"
-                    ] -
-                        $it[
-                            "received_quantity"
-                        ] ?>
-                    " placeholder="Qty received" required>
-                    <button class="btn btn-sm btn-outline-primary">Receive</button>
-                </form>
-                <?php else: ?>
-                <span class="text-success small">Fully received</span>
-                <?php endif; ?>
-            </div>
-        </div>
-        <?php endforeach;
-        ?>
-    </div>
     <?php endforeach; ?>
 </div>
 <?php
@@ -1512,50 +1267,39 @@ if ($page === "products") {
 <div class="panel mb-3">
     <h5 class="fw-bold mb-3">Create delivery record</h5>
     <form method="post" class="row g-3">
-        <input type="hidden" name="csrf" value="
-        <?= csrf_token() ?>
-        ">
+        <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
         <input type="hidden" name="action" value="create_delivery">
-        <div class="col-md-3">
-            <label class="form-label">Customer order</label>
-            <select class="form-select" name="order_id" required>
+        <div class="col-12 col-sm-6 col-lg-3">
+            <label class="form-label" for="delivery_order_id">Customer order</label>
+            <select class="form-select" id="delivery_order_id" name="order_id" required>
                 <option value="">Select order</option>
-                <?php foreach (
-                    $orders
-                    as $o
-                ): ?>
-                <option value="
-                <?= $o["id"] ?>
-                ">
-                <?= e(
-                    $o["order_no"] . " · " . $o["customer"],
-                ) ?>
-            </option>
-            <?php endforeach; ?>
-        </select>
-    </div>
-    <div class="col-md-2">
-        <label class="form-label">Planned date</label>
-        <input class="form-control" type="date" name="delivery_date">
-    </div>
-    <div class="col-md-2">
-        <label class="form-label">Recipient</label>
-        <input class="form-control" name="recipient">
-    </div>
-    <div class="col-md-3">
-        <label class="form-label">Delivery address</label>
-        <input class="form-control" name="delivery_address">
-    </div>
-    <div class="col-md-2">
-        <label class="form-label">Tracking ref.</label>
-        <input class="form-control" name="tracking_reference">
-    </div>
-    <div class="col-12">
-        <label class="form-label">Notes</label>
-        <input class="form-control" name="notes">
-        <button class="btn btn-primary mt-2">Create delivery</button>
-    </div>
-</form>
+                <?php foreach ($orders as $o): ?>
+                    <option value="<?= (int) $o["id"] ?>"><?= e($o["order_no"] . " · " . $o["customer"]) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-2">
+            <label class="form-label" for="delivery_date">Planned date</label>
+            <input class="form-control" id="delivery_date" type="date" name="delivery_date">
+        </div>
+        <div class="col-12 col-sm-6 col-lg-2">
+            <label class="form-label" for="delivery_recipient">Recipient</label>
+            <input class="form-control" id="delivery_recipient" name="recipient">
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+            <label class="form-label" for="delivery_address">Delivery address</label>
+            <input class="form-control" id="delivery_address" name="delivery_address">
+        </div>
+        <div class="col-12 col-sm-6 col-lg-2">
+            <label class="form-label" for="delivery_tracking">Tracking ref.</label>
+            <input class="form-control" id="delivery_tracking" name="tracking_reference">
+        </div>
+        <div class="col-12">
+            <label class="form-label" for="delivery_notes">Notes</label>
+            <input class="form-control" id="delivery_notes" name="notes">
+            <button class="btn btn-primary mt-2 btn-mobile-block" type="submit">Create delivery</button>
+        </div>
+    </form>
 </div>
 <div class="panel">
     <h5 class="fw-bold mb-3">Delivery register</h5>
@@ -1572,65 +1316,34 @@ if ($page === "products") {
                 </tr>
             </thead>
             <tbody>
-                <?php foreach (
-                     $rows
-                     as $r
-                 ): ?>
-                <tr>
-                    <td>
-                        <?= e($r["order_no"]) ?>
-                    </td>
-                    <td>
-                        <?= e(
-                            $r["customer"],
-                        ) ?>
-                    </td>
-                    <td class="date-cell nowrap">
-                        <?= e($r["delivery_date"]) ?>
-                    </td>
-                    <td>
-                        <?= e(
-                            $r["recipient"],
-                        ) ?>
-                    </td>
-                    <td>
-                        <?= e(
-                            $r["tracking_reference"],
-                        ) ?>
-                    </td>
-                    <td>
-                        <form method="post" class="d-flex gap-1">
-                            <input type="hidden" name="csrf" value="
-                            <?= csrf_token() ?>
-                            ">
-                            <input type="hidden" name="action" value="update_delivery">
-                            <input type="hidden" name="id" value="
-                            <?= $r[
-                                "id"
-                            ] ?>
-                            ">
-                            <select class="form-select form-select-sm" name="status">
-                                <?php foreach (
-                                    ["Pending", "Dispatched", "Delivered"]
-                                    as $st
-                                ): ?>
-                                <option
-                                <?= $r["status"] === $st
-                                    ? "selected"
-                                    : "" ?>
-                                >
-                                <?= $st ?>
-                            </option>
-                            <?php endforeach; ?>
-                        </select>
-                        <button class="btn btn-sm btn-outline-primary">Save</button>
-                    </form>
-                </td>
-            </tr>
-            <?php endforeach; ?>
-        </tbody>
-    </table>
-</div>
+                <?php foreach ($rows as $r): ?>
+                    <tr>
+                        <td class="order-id"><?= e($r["order_no"]) ?></td>
+                        <td class="cell-primary"><?= e($r["customer"]) ?></td>
+                        <td class="date-cell nowrap"><?= e($r["delivery_date"]) ?></td>
+                        <td><?= e($r["recipient"]) ?></td>
+                        <td class="nowrap"><?= e($r["tracking_reference"]) ?></td>
+                        <td>
+                            <form method="post" class="d-flex gap-2 align-items-center" style="min-width: 185px;">
+                                <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
+                                <input type="hidden" name="action" value="update_delivery">
+                                <input type="hidden" name="id" value="<?= (int) $r["id"] ?>">
+                                <select class="form-select form-select-sm" name="status">
+                                    <?php foreach (["Pending", "Dispatched", "Delivered"] as $st): ?>
+                                        <option value="<?= e($st) ?>" <?= $r["status"] === $st ? "selected" : "" ?>><?= e($st) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <button class="btn btn-sm btn-outline-primary flex-shrink-0" type="submit">Save</button>
+                            </form>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                <?php if (!$rows): ?>
+                    <tr><td colspan="6" class="empty-state"><i class="fa-solid fa-truck-fast"></i>No delivery records yet.</td></tr>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
 </div>
 <?php
 } elseif ($page === "reports") {
@@ -1658,60 +1371,48 @@ if ($page === "products") {
     );
     ?>
 <div class="row g-3 mb-3">
-    <div class="col-lg-6">
-        <div class="panel">
-            <h5 class="fw-bold">Orders by status</h5>
-            <table class="table table-hover align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th>Status</th>
-                        <th>Orders</th>
-                        <th>Value</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach (
-                         $orderSummary
-                         as $s
-                     ): ?>
-                    <tr>
-                        <td>
-                            <?= status_badge($s["status"]) ?>
-                        </td>
-                        <td>
-                            <?= $s[
-                                "count"
-                            ] ?>
-                        </td>
-                        <td>
-                            <?= money(
-                                $s["total"],
-                            ) ?>
-                        </td>
-                    </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
+    <div class="col-12 col-lg-6">
+        <div class="panel h-100">
+            <h5 class="fw-bold mb-3">Orders by status</h5>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Status</th>
+                            <th>Orders</th>
+                            <th class="th-amount">Value</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($orderSummary as $s): ?>
+                            <tr>
+                                <td class="nowrap"><?= status_badge($s["status"]) ?></td>
+                                <td><?= (int) $s["count"] ?></td>
+                                <td class="amount"><?= money($s["total"]) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                        <?php if (!$orderSummary): ?>
+                            <tr><td colspan="3" class="empty-state"><i class="fa-solid fa-chart-column"></i>No order summary available yet.</td></tr>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
-    <div class="col-lg-6">
-        <div class="panel">
-            <h5 class="fw-bold">Inventory valuation (recorded cost)</h5>
+    <div class="col-12 col-lg-6">
+        <div class="panel h-100">
+            <h5 class="fw-bold mb-3">Inventory valuation (recorded cost)</h5>
             <?php $value = (float) $pdo
                 ->query("SELECT COALESCE(SUM(quantity*cost_price),0) FROM products")
                 ->fetchColumn(); ?>
-            <div class="display-6 fw-bold text-primary">
-                <?= money(
-                    $value,
-                ) ?>
-            </div>
+            <div class="fs-2 fw-bold text-primary text-break mb-2"><?= money($value) ?></div>
             <p class="muted">Calculated from product quantities multiplied by recorded unit cost. Confirm costs and quantities before financial use.</p>
-            <button class="btn btn-outline-primary" onclick="window.print()">Print report</button>
+            <button class="btn btn-outline-primary btn-mobile-block no-print" type="button" onclick="window.print()">Print report</button>
         </div>
     </div>
 </div>
 <div class="panel mb-3">
-    <h5 class="fw-bold">Current stock report</h5>
+    <h5 class="fw-bold mb-3">Current stock report</h5>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead>
@@ -1720,42 +1421,28 @@ if ($page === "products") {
                     <th>Product</th>
                     <th>Quantity</th>
                     <th>Reorder level</th>
-                    <th>Unit cost</th>
+                    <th class="th-amount">Unit cost</th>
                 </tr>
             </thead>
             <tbody>
-                <?php foreach (
-                     $stock
-                     as $p
-                 ): ?>
-                <tr>
-                    <td>
-                        <?= e($p["sku"]) ?>
-                    </td>
-                    <td>
-                        <?= e($p["name"]) ?>
-                    </td>
-                    <td>
-                        <?= $p[
-                            "quantity"
-                        ] ?>
-                    </td>
-                    <td>
-                        <?= $p["reorder_level"] ?>
-                    </td>
-                    <td>
-                        <?= money(
-                            $p["cost_price"],
-                        ) ?>
-                    </td>
-                </tr>
+                <?php foreach ($stock as $p): ?>
+                    <tr>
+                        <td class="order-id"><?= e($p["sku"]) ?></td>
+                        <td class="cell-primary"><?= e($p["name"]) ?></td>
+                        <td><?= (int) $p["quantity"] ?></td>
+                        <td><?= (int) $p["reorder_level"] ?></td>
+                        <td class="amount"><?= money($p["cost_price"]) ?></td>
+                    </tr>
                 <?php endforeach; ?>
+                <?php if (!$stock): ?>
+                    <tr><td colspan="5" class="empty-state"><i class="fa-solid fa-boxes-stacked"></i>No products recorded yet.</td></tr>
+                <?php endif; ?>
             </tbody>
         </table>
     </div>
 </div>
 <div class="panel">
-    <h5 class="fw-bold">Recent stock movement history</h5>
+    <h5 class="fw-bold mb-3">Recent stock movement history</h5>
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead>
@@ -1769,37 +1456,19 @@ if ($page === "products") {
                 </tr>
             </thead>
             <tbody>
-                <?php foreach (
-                     $movements
-                     as $m
-                 ): ?>
-                <tr>
-                    <td>
-                        <?= e($m["created_at"]) ?>
-                    </td>
-                    <td>
-                        <?= e(
-                            $m["product"],
-                        ) ?>
-                    </td>
-                    <td>
-                        <?= e($m["movement_type"]) ?>
-                    </td>
-                    <td>
-                        <?= $m[
-                            "quantity"
-                        ] ?>
-                    </td>
-                    <td>
-                        <?= e($m["reference_type"]) ?>
-                    </td>
-                    <td>
-                        <?= e(
-                            $m["user_name"],
-                        ) ?>
-                    </td>
-                </tr>
+                <?php foreach ($movements as $m): ?>
+                    <tr>
+                        <td class="date-cell nowrap"><?= e($m["created_at"]) ?></td>
+                        <td class="cell-primary"><?= e($m["product"]) ?></td>
+                        <td class="nowrap"><?= e($m["movement_type"]) ?></td>
+                        <td><?= (int) $m["quantity"] ?></td>
+                        <td class="nowrap"><?= e($m["reference_type"]) ?></td>
+                        <td><?= e($m["user_name"]) ?></td>
+                    </tr>
                 <?php endforeach; ?>
+                <?php if (!$movements): ?>
+                    <tr><td colspan="6" class="empty-state"><i class="fa-solid fa-arrows-rotate"></i>No stock movements recorded yet.</td></tr>
+                <?php endif; ?>
             </tbody>
         </table>
     </div>
@@ -1818,73 +1487,60 @@ if ($page === "products") {
     );
     ?>
 <div class="row g-3">
-    <div class="col-lg-4">
+    <div class="col-12 col-lg-4">
         <div class="panel">
             <h5 class="fw-bold mb-3">Create user</h5>
             <form method="post">
-                <input type="hidden" name="csrf" value="
-                <?= csrf_token() ?>
-                ">
+                <input type="hidden" name="csrf" value="<?= csrf_token() ?>">
                 <input type="hidden" name="action" value="create_user">
-                <label class="form-label">Full name</label>
-                <input class="form-control mb-2" name="full_name" required>
-                <label class="form-label">Email</label>
-                <input class="form-control mb-2" type="email" name="email" required>
-                <label class="form-label">Temporary password</label>
-                <input class="form-control mb-2" type="password" name="password" minlength="10" required>
-                <label class="form-label">Role</label>
-                <select class="form-select mb-3" name="role">
-                    <?php foreach (
-                        ["manager", "sales", "procurement", "storekeeper", "logistics", "admin"]
-                        as $r
-                    ): ?>
-                    <option>
-                        <?= $r ?>
-                    </option>
+                <label class="form-label" for="user_full_name">Full name</label>
+                <input class="form-control mb-2" id="user_full_name" name="full_name" required>
+                <label class="form-label" for="user_email">Email</label>
+                <input class="form-control mb-2" id="user_email" type="email" name="email" required>
+                <label class="form-label" for="user_password">Temporary password</label>
+                <input class="form-control mb-2" id="user_password" type="password" name="password" minlength="10" required>
+                <label class="form-label" for="user_role">Role</label>
+                <select class="form-select mb-3" id="user_role" name="role">
+                    <?php foreach (["manager", "sales", "procurement", "storekeeper", "logistics", "admin"] as $r): ?>
+                        <option value="<?= e($r) ?>"><?= e(ucfirst($r)) ?></option>
                     <?php endforeach; ?>
                 </select>
-                <button class="btn btn-primary w-100">Create account</button>
+                <button class="btn btn-primary w-100" type="submit">Create account</button>
             </form>
         </div>
     </div>
-    <div class="col-lg-8">
+    <div class="col-12 col-lg-8">
         <div class="panel">
             <h5 class="fw-bold mb-3">System users</h5>
-            <table class="table table-hover align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th>Name</th>
-                        <th>Email</th>
-                        <th>Role</th>
-                        <th>Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php foreach (
-                        $users
-                        as $u
-                    ): ?>
-                    <tr>
-                        <td>
-                            <?= e($u["full_name"]) ?>
-                        </td>
-                        <td>
-                            <?= e(
-                                $u["email"],
-                            ) ?>
-                        </td>
-                        <td>
-                            <?= e(ucfirst($u["role"])) ?>
-                        </td>
-                        <td>
-                            <?= $u["active"]
-                                ? "Active"
-                                : "Disabled" ?>
-                        </td>
-                    </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($users as $u): ?>
+                            <tr>
+                                <td class="cell-primary"><?= e($u["full_name"]) ?></td>
+                                <td><?= e($u["email"]) ?></td>
+                                <td class="nowrap"><?= e(ucfirst($u["role"])) ?></td>
+                                <td class="nowrap">
+                                    <span class="status-pill <?= $u["active"] ? "status-delivered" : "status-cancelled" ?>">
+                                        <span class="status-dot"></span><?= $u["active"] ? "Active" : "Disabled" ?>
+                                    </span>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                        <?php if (!$users): ?>
+                            <tr><td colspan="4" class="empty-state"><i class="fa-solid fa-users"></i>No users found.</td></tr>
+                        <?php endif; ?>
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </div>
@@ -1914,34 +1570,18 @@ if ($page === "products") {
                 </tr>
             </thead>
             <tbody>
-                <?php foreach (
-                    $logs
-                    as $l
-                ): ?>
-                <tr>
-                    <td>
-                        <?= e($l["created_at"]) ?>
-                    </td>
-                    <td>
-                        <?= e(
-                            $l["full_name"] ?? "System user removed",
-                        ) ?>
-                    </td>
-                    <td>
-                        <?= e($l["action"]) ?>
-                    </td>
-                    <td>
-                        <?= e(
-                            $l["details"],
-                        ) ?>
-                    </td>
-                    <td>
-                        <?= e(
-                            $l["ip_address"],
-                        ) ?>
-                    </td>
-                </tr>
+                <?php foreach ($logs as $l): ?>
+                    <tr>
+                        <td class="date-cell nowrap"><?= e($l["created_at"]) ?></td>
+                        <td class="cell-primary"><?= e($l["full_name"] ?? "System user removed") ?></td>
+                        <td class="nowrap"><?= e($l["action"]) ?></td>
+                        <td class="text-break" style="min-width: 180px;"><?= e($l["details"]) ?></td>
+                        <td class="nowrap"><?= e($l["ip_address"]) ?></td>
+                    </tr>
                 <?php endforeach; ?>
+                <?php if (!$logs): ?>
+                    <tr><td colspan="5" class="empty-state"><i class="fa-solid fa-clipboard-list"></i>No audit entries recorded yet.</td></tr>
+                <?php endif; ?>
             </tbody>
         </table>
     </div>
