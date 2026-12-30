@@ -108,15 +108,57 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const themeToggle = document.getElementById("themeToggle");
   const charts = [];
+  const cssVar = (name) => (getComputedStyle(document.documentElement).getPropertyValue(name) || "").trim();
+  // RIMA brand palette: Indigo #4A43B2 / Emerald #26D05C (lifted in dark mode).
   const themeColors = () => {
     const dark = document.documentElement.dataset.theme === "dark";
+    const brand = cssVar("--brand") || (dark ? "#6A63D9" : "#4A43B2");
+    const emerald = cssVar("--emerald") || (dark ? "#2EDB66" : "#26D05C");
     return {
-      text: dark ? "#cbd5e1" : "#64748b",
-      grid: dark ? "rgba(148,163,184,0.18)" : "rgba(100,116,139,0.16)",
-      tooltip: dark ? "#f1f5f9" : "#1e293b",
-      tooltipText: dark ? "#0f172a" : "#f8fafc"
+      dark,
+      brand,
+      emerald,
+      brandFill: dark ? "rgba(106, 99, 217, 0.15)" : "rgba(74, 67, 178, 0.15)",
+      emeraldFill: dark ? "rgba(46, 219, 102, 0.15)" : "rgba(38, 208, 92, 0.15)",
+      brandBar: dark ? "rgba(106, 99, 217, 0.82)" : "rgba(74, 67, 178, 0.82)",
+      brandSoft: dark ? "rgba(106, 99, 217, 0.45)" : "rgba(74, 67, 178, 0.40)",
+      emeraldSoft: dark ? "rgba(46, 219, 102, 0.45)" : "rgba(38, 208, 92, 0.40)",
+      amber: cssVar("--amber") || (dark ? "#FBBF24" : "#D97706"),
+      rose: cssVar("--rose") || (dark ? "#FB7185" : "#E11D48"),
+      cyan: cssVar("--cyan") || (dark ? "#22D3EE" : "#0891B2"),
+      neutral: "#94A3B8",
+      text: cssVar("--ink-muted") || (dark ? "#CBD5E1" : "#6B7280"),
+      grid: dark ? "rgba(51, 65, 85, 0.7)" : "rgba(226, 229, 236, 0.9)",
+      tooltip: cssVar("--ink") || (dark ? "#F1F5F9" : "#1E2430"),
+      tooltipText: dark ? "#0F172A" : "#FFFFFF",
+      surface: cssVar("--surface") || (dark ? "#1E293B" : "#FFFFFF")
     };
   };
+  const seriesColor = (colors, key) => {
+    const map = {
+      brand: colors.brand,
+      brandFill: colors.brandFill,
+      brandBar: colors.brandBar,
+      brandSoft: colors.brandSoft,
+      emerald: colors.emerald,
+      emeraldFill: colors.emeraldFill,
+      emeraldSoft: colors.emeraldSoft,
+      amber: colors.amber,
+      rose: colors.rose,
+      cyan: colors.cyan,
+      neutral: colors.neutral
+    };
+    return map[key] || colors.brand;
+  };
+  const statusSeriesKey = (label) => {
+    const text = String(label || "").toLowerCase();
+    if (text.includes("deliver") || text.includes("dispatch") || text.includes("received") || text.includes("fulfilled")) return "emerald";
+    if (text.includes("pending") || text.includes("low") || text.includes("cancel") || text.includes("warning")) return text.includes("cancel") ? "neutral" : "amber";
+    if (text.includes("partial")) return "cyan";
+    if (text.includes("approv") || text.includes("ordered") || text.includes("ready") || text.includes("open")) return "brand";
+    return "brand";
+  };
+  const fallbackPalette = ["brand", "emerald", "brandSoft", "emeraldSoft", "amber", "cyan", "rose", "neutral"];
   const syncChartTheme = () => {
     if (typeof Chart === "undefined") return;
     const colors = themeColors();
@@ -128,7 +170,16 @@ document.addEventListener("DOMContentLoaded", () => {
       chart.options.color = colors.text;
       if (chart.config.type === "doughnut") {
         chart.data.datasets.forEach((dataset) => {
-          dataset.borderColor = document.documentElement.dataset.theme === "dark" ? "#1e293b" : "#f8fafc";
+          dataset.borderColor = colors.surface;
+          if (Array.isArray(dataset._paletteKeys)) {
+            dataset.backgroundColor = dataset._paletteKeys.map((key) => seriesColor(colors, key));
+          }
+        });
+      } else {
+        chart.data.datasets.forEach((dataset) => {
+          if (dataset._borderKey) dataset.borderColor = seriesColor(colors, dataset._borderKey);
+          if (dataset._fillKey) dataset.backgroundColor = seriesColor(colors, dataset._fillKey);
+          if (dataset._hoverKey) dataset.hoverBackgroundColor = seriesColor(colors, dataset._hoverKey);
         });
       }
       if (chart.options.scales) {
@@ -189,7 +240,10 @@ document.addEventListener("DOMContentLoaded", () => {
           pointRadius: 3,
           pointHoverRadius: 5,
           borderWidth: 2,
-          backgroundColor: dataset.fillColor
+          _borderKey: dataset.borderKey,
+          _fillKey: dataset.fillKey,
+          borderColor: seriesColor(colors, dataset.borderKey),
+          backgroundColor: seriesColor(colors, dataset.fillKey)
         }))
       },
       options: {
@@ -220,8 +274,8 @@ document.addEventListener("DOMContentLoaded", () => {
     createLineChart("revenueChart", [{
       label: "Revenue (UGX)",
       data: readData(revenueCanvas, "values"),
-      borderColor: "#6366f1",
-      fillColor: "rgba(99,102,241,0.14)"
+      borderKey: "brand",
+      fillKey: "brandFill"
     }], (value) => `UGX ${value.toLocaleString()}`);
   }
   const orderVolumeCanvas = document.getElementById("orderVolumeChart");
@@ -229,35 +283,39 @@ document.addEventListener("DOMContentLoaded", () => {
     createLineChart("orderVolumeChart", [{
       label: "Orders",
       data: readData(orderVolumeCanvas, "values"),
-      borderColor: "#06b6d4",
-      fillColor: "rgba(6,182,212,0.14)"
+      borderKey: "emerald",
+      fillKey: "emeraldFill"
     }]);
   }
   const movementCanvas = document.getElementById("stockMovementChart");
   if (movementCanvas) {
     createLineChart("stockMovementChart", [
-      { label: "Received", data: readData(movementCanvas, "received"), borderColor: "#10b981", fillColor: "rgba(16,185,129,0.12)" },
-      { label: "Dispatched", data: readData(movementCanvas, "dispatched"), borderColor: "#f59e0b", fillColor: "rgba(245,158,11,0.12)" }
+      { label: "Received", data: readData(movementCanvas, "received"), borderKey: "emerald", fillKey: "emeraldFill" },
+      { label: "Dispatched", data: readData(movementCanvas, "dispatched"), borderKey: "brand", fillKey: "brandFill" }
     ]);
   }
 
-  const palette = ["#f59e0b", "#6366f1", "#06b6d4", "#10b981", "#22c55e", "#94a3b8", "#f43f5e", "#8b5cf6"];
-  const makeDonut = (id, colors = palette) => {
+  const makeDonut = (id, keys = fallbackPalette, semantic = false) => {
     const canvas = document.getElementById(id);
     if (!canvas) return;
-    const theme = themeColors();
+    const colors = themeColors();
+    const labels = readData(canvas, "labels");
+    const paletteKeys = labels.map((label, index) =>
+      semantic ? statusSeriesKey(label) : keys[index % keys.length]
+    );
     const chart = new Chart(canvas, {
       type: "doughnut",
       data: {
-        labels: readData(canvas, "labels"),
+        labels,
         datasets: [{
           data: readData(canvas, "values"),
-          backgroundColor: readData(canvas, "labels").map((_, index) => colors[index % colors.length]),
-          borderColor: document.documentElement.dataset.theme === "dark" ? "#1e293b" : "#f8fafc",
+          backgroundColor: paletteKeys.map((key) => seriesColor(colors, key)),
+          borderColor: colors.surface,
           borderWidth: 2,
           hoverOffset: 4,
           spacing: 2,
-          borderRadius: 4
+          borderRadius: 4,
+          _paletteKeys: paletteKeys
         }]
       },
       options: {
@@ -267,9 +325,9 @@ document.addEventListener("DOMContentLoaded", () => {
         plugins: {
           legend: {
             position: "bottom",
-            labels: { color: theme.text, usePointStyle: true, pointStyle: "circle", padding: 14, boxWidth: 8, boxHeight: 8 }
+            labels: { color: colors.text, usePointStyle: true, pointStyle: "circle", padding: 14, boxWidth: 8, boxHeight: 8 }
           },
-          tooltip: { backgroundColor: theme.tooltip, titleColor: theme.tooltipText, bodyColor: theme.tooltipText }
+          tooltip: { backgroundColor: colors.tooltip, titleColor: colors.tooltipText, bodyColor: colors.tooltipText }
         }
       }
     });
@@ -277,23 +335,34 @@ document.addEventListener("DOMContentLoaded", () => {
   };
   const categoryCanvas = document.getElementById("categoryChart");
   if (categoryCanvas) {
+    const colors = themeColors();
     const chart = new Chart(categoryCanvas, {
       type: "bar",
       data: {
         labels: readData(categoryCanvas, "labels"),
-        datasets: [{ label: "Units in stock", data: readData(categoryCanvas, "values"), backgroundColor: "rgba(99,102,241,0.82)", hoverBackgroundColor: "#6366f1", borderRadius: 7, borderSkipped: false, maxBarThickness: 44 }]
+        datasets: [{
+          label: "Units in stock",
+          data: readData(categoryCanvas, "values"),
+          backgroundColor: colors.brandBar,
+          hoverBackgroundColor: colors.brand,
+          borderRadius: 7,
+          borderSkipped: false,
+          maxBarThickness: 44,
+          _fillKey: "brandBar",
+          _hoverKey: "brand"
+        }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { display: false }, tooltip: { backgroundColor: themeColors().tooltip, titleColor: themeColors().tooltipText, bodyColor: themeColors().tooltipText } },
+        plugins: { legend: { display: false }, tooltip: { backgroundColor: colors.tooltip, titleColor: colors.tooltipText, bodyColor: colors.tooltipText } },
         scales: { x: { grid: { display: false }, border: { display: false } }, y: { beginAtZero: true, border: { display: false } } }
       }
     });
     charts.push(chart);
   }
-  makeDonut("orderStatusChart", palette);
-  makeDonut("deliveryStatusChart", ["#f59e0b", "#6366f1", "#10b981"]);
-  makeDonut("purchaseStatusChart", ["#6366f1", "#06b6d4", "#10b981", "#94a3b8"]);
+  makeDonut("orderStatusChart", fallbackPalette, true);
+  makeDonut("deliveryStatusChart", ["amber", "emerald", "emeraldSoft"], true);
+  makeDonut("purchaseStatusChart", ["brand", "brandSoft", "emerald", "neutral"], true);
   syncChartTheme();
 });

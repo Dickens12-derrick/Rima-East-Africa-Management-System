@@ -39,17 +39,40 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>RIMA Setup</title>
+        <script>
+            (() => {
+                try {
+                    const theme = localStorage.getItem("rima_theme");
+                    document.documentElement.dataset.theme = theme === "dark" ? "dark" : "light";
+                } catch (_) {
+                    document.documentElement.dataset.theme = "light";
+                }
+            })();
+        </script>
         <link
             href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+            rel="stylesheet"
+        >
+        <link
+            href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
             rel="stylesheet"
         >
         <link href="assets/css/style.css" rel="stylesheet">
     </head>
     <body class="login-page">
+        <div class="login-topbar">
+            <button class="icon-btn theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">
+                <i class="fa-solid fa-moon" aria-hidden="true"></i>
+            </button>
+        </div>
         <main class="login-card">
-            <div class="login-mark mb-3">
-                <i class="fa-solid fa-hospital"></i>
-            </div>
+            <a class="login-brand mb-4" href="setup.php">
+                <span class="login-mark"><i class="fa-solid fa-hospital"></i></span>
+                <span>
+                    <span class="login-brand-name">RIMA</span>
+                    <span class="login-brand-sub">East Africa Management</span>
+                </span>
+            </a>
             <h3>RIMA System Setup</h3>
             <p class="muted">Create the first administrator account.</p>
 
@@ -93,5 +116,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             </form>
 
         </main>
+        <script src="assets/js/app.js"></script>
     </body>
 </html>
