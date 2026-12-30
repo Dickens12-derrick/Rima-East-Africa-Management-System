@@ -57,7 +57,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
             rel="stylesheet"
         >
-        <link href="assets/css/style.css" rel="stylesheet">
+        <link href="assets/css/style.css?v=rima-20261230" rel="stylesheet">
     </head>
     <body class="login-page">
         <div class="login-topbar">
@@ -116,6 +116,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             </form>
 
         </main>
-        <script src="assets/js/app.js"></script>
+        <script src="assets/js/app.js?v=rima-20261230"></script>
     </body>
 </html>
